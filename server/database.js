@@ -1,3 +1,4 @@
+import {databaseConnectionString} from './database-config.js';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -9,7 +10,7 @@ export function postgresSQL(sql){
  if(/^INSERT OR IGNORE /i.test(sql))sql=sql.replace(/^INSERT OR IGNORE /i,'INSERT ')+' ON CONFLICT DO NOTHING';
  return sql.replace(new RegExp('\\b('+tables.join('|')+')\\b','g'),name=>'bibu.'+name);
 }
-export async function openDatabase({dataDir,dbPath,connectionString=process.env.DATABASE_URL,postgresClient,initialize=!!postgresClient}={}){
+export async function openDatabase({dataDir,dbPath,connectionString=databaseConnectionString(),postgresClient,initialize=!!postgresClient}={}){
  const context=new AsyncLocalStorage();
  let pool,sqlite,queue=Promise.resolve();
  const postgres=!!(connectionString||postgresClient);

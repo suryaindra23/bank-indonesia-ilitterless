@@ -1,4 +1,5 @@
 import express from 'express';
+import {allowedRequestOrigin} from './origins.js';
 import { rateLimit } from 'express-rate-limit';
 import { openDatabase } from './database.js';
 import { createObjectStore } from './storage.js';
@@ -94,8 +95,8 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
   app.use('/api', (_req, res, next) => {res.set('Cache-Control', 'no-store');res.set('X-Content-Type-Options', 'nosniff');next();});
   app.use('/api', (req, _res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      const allowed = process.env.APP_ORIGIN || (process.env.NODE_ENV === 'production' ? `${req.protocol}://${req.get('host')}` : 'http://127.0.0.1:' + (process.env.VITE_PORT || '5173'));
-      if (req.get('origin') && req.get('origin') !== allowed) return next(Object.assign(new Error('Asal permintaan tidak diizinkan.'), { status: 403 }));
+      const fallback = process.env.NODE_ENV === 'production' ? `${req.protocol}://${req.get('host')}` : 'http://127.0.0.1:' + (process.env.VITE_PORT || '5173');
+      if (req.get('origin') && !allowedRequestOrigin(req.get('origin'),{canonical:process.env.APP_ORIGIN,additional:process.env.APP_ALLOWED_ORIGINS,fallback})) return next(Object.assign(new Error('Asal permintaan tidak diizinkan.'), { status: 403 }));
       if (!req.is('application/json') && !(req.path === '/materials/file' && req.is('multipart/form-data'))) return next(Object.assign(new Error('Gunakan JSON.'), { status: 415 }));
     }next();
   });
