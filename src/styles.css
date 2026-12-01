@@ -637,3 +637,8 @@ body{background:var(--bg)}
 @media(hover:hover){.cobi-mascot:hover{animation:cobi-nod .8s ease-in-out both}}
 .cobi-mascot:active{animation:cobi-nod .8s ease-in-out both}
 @media(prefers-reduced-motion:reduce){.cobi-mascot,.cobi-mascot:hover,.cobi-mascot:active{animation:none!important;transform:none!important}}
+
+.password-field{position:relative;display:block}
+.password-field input{padding-right:58px}
+.password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:8px;color:var(--kobi-blue)}
+.password-toggle:hover,.password-toggle:active{background:var(--aqua)}
