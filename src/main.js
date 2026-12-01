@@ -7,11 +7,12 @@ import {communityManagementUI,membersUI,communityOptions,communityTypeLabels} fr
 import {materialManagementUI} from './material-management-ui.js';
 import {accessPage} from './access-ui.js';
 import {locationsUI} from './admin-management-ui.js';
+import {materialPreview,mountMaterialPreviews} from './material-preview.js';
 import {isPDFMaterial,pdfReaderUI} from './pdf-reader-ui.js';
 let pdfCleanup=()=>{};
 import {activityManagementUI} from './activity-management-ui.js';
 import {residentFiltersUI,emptyResidentFilters,filterResidents,originLabels} from './resident-filters.js';
-import {profileForm,quizScreen,quizAdminForm,activityFeed} from './participation-ui.js';
+import {profileForm,quizScreen,quizAdminForm,activityFeed,publicArticleFeed} from './participation-ui.js';
 import {communityOf} from '../shared/community.js';
 import { readPhoto } from './storage.js';
 import { api, queued, enqueue, flushQueue, uploadMaterial } from './api.js';
@@ -29,7 +30,7 @@ const BIBU_DEFS=`<radialGradient id="bBody" cx=".36" cy=".3" r=".85"><stop offse
 <linearGradient id="bDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4f0ff"/><stop offset="1" stop-color="#3aa3ff"/></linearGradient>
 <linearGradient id="bGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#37cc74"/><stop offset="1" stop-color="#127a3b"/></linearGradient>
 <clipPath id="bClip"><ellipse cx="66" cy="72" rx="48" ry="43"/></clipPath>`;
-function bibu(){return '<img class="bibu brand-illustration" src="/brand/ilitterless-symbol.png" alt="Ikon paus iLitterless" width="450" height="383">';}
+function bibu(){return '<img class="bibu brand-illustration" src="/brand/ilitterless-symbol.png" alt="Cobi, maskot paus COBI" width="450" height="383">';}
 
 function legacyBibu(pose='happy',o={}){
  const drop='M0-9c-3 5-5 8-5 10.5a5 5 0 0 0 10 0C5-1 3-4 0-9z';
@@ -48,7 +49,7 @@ function legacyBibu(pose='happy',o={}){
   tumbler:{e:'wink',m:mouthBig,f:finDown,acc:'<g><path d="M90 76h20l-2.5 36h-15z" fill="url(#bGreen)"/><rect x="88" y="70" width="24" height="8" rx="3" fill="#0e6331"/><path d="M100 88c-5 3-5 10 0 13 5-3 5-10 0-13z" fill="#e9fff1"/><ellipse cx="88" cy="98" rx="10" ry="6.5" transform="rotate(-20 88 98)" fill="url(#bFin)"/></g>'}};
  const p=P[pose]||P.happy;
  const crown=o.crown?'<path d="M44 30c-9-5-10-13-6-16 6 2 9 10 6 16zM88 30c0-9 6-15 11-13 2 5-4 12-11 13z" fill="#2fbf6a"/><path d="M54 22c-6-6-5-13-1-15 5 3 5 10 1 15zM78 22c-1-7 4-13 8-12 1 5-3 11-8 12z" fill="#22a85a"/>':'';
- return `<svg class="bibu ${o.cls||''}" viewBox="0 0 140 130" role="img" aria-label="Bibu, paus biru"><ellipse cx="66" cy="123" rx="40" ry="5" fill="#0c2d6b" opacity=".16"/>
+ return `<svg class="bibu ${o.cls||''}" viewBox="0 0 140 130" role="img" aria-label="Cobi, paus biru"><ellipse cx="66" cy="123" rx="40" ry="5" fill="#0c2d6b" opacity=".16"/>
  <path d="${drop}" transform="translate(66 18) scale(1.25)" fill="url(#bDrop)"/><path d="${drop}" transform="translate(50 24) rotate(-28)" fill="url(#bDrop)"/><path d="${drop}" transform="translate(82 24) rotate(28)" fill="url(#bDrop)"/>
  ${crown}
  <path d="M103 76c11-1 20-9 25-22-6 4-12 4-16 2 4-7 4-15-1-21-3 13-9 24-16 32z" fill="url(#bFin)"/>
@@ -89,7 +90,7 @@ const hills=`<svg class="hills" viewBox="0 0 400 84" preserveAspectRatio="xMidYM
 const REW=[];
 let WEEK=1;
 const DAYS=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],today=()=>DAYS[(new Date().getDay()+6)%7];
-const STG=[[0,'Bibu Kecil'],[250,'Bibu Ceria'],[600,'Bibu Pemberani'],[1000,'Bibu Penjaga Laut']];
+const STG=[[0,'Cobi Kecil'],[250,'Cobi Ceria'],[600,'Cobi Pemberani'],[1000,'Cobi Penjaga Laut']];
 const users=[];
 const acts=[],trx=[];
 
@@ -107,7 +108,7 @@ async function sync(){
  users.splice(0,users.length,...data.users.map(u=>({...u,...presentation.get(u.id),ls:new Set(u.ls)})));
  if(S.me)S.big=!!users.find(u=>u.id===S.me)?.big;
  acts.splice(0,acts.length,...data.acts);trx.splice(0,trx.length,...data.trx);
- S.syncedAt=new Date();S.profileRequired=!!data.profileRequired;S.feed=data.feed||[];
+ S.syncedAt=new Date();S.profileRequired=!!data.profileRequired;S.feed=data.feed||[];S.publicArticles=data.publicArticles||[];
  if(S.me&&!S.profileRequired)S.quiz=await api('/quiz');
  S.articles=data.articles||[];S.curationEmail=data.curationEmail;
  if(data.lessons)LES.splice(0,LES.length,...data.lessons);
@@ -152,7 +153,7 @@ function authScr(){const f=S.form;
  ${registration?'<p class="s" id="passwordHint" style="margin:0">Minimal 10 karakter. Setelah mendaftar, verifikasi akun melalui tautan di email Anda.</p>':''}
  ${registration?`<label class="fld">Kelurahan<select id="aLoc" required><option value="">Pilih kelurahan</option>${LOCS.map(l=>`<option ${f.loc===l?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
  ${f.err?`<div class="err" role="alert">${esc(f.err)}</div>`:''}
- </div><div class="dock"><button type="submit" class="btn y w" ${S.busy?'disabled':''}>${S.busy?'Mohon tunggu…':registration?'Daftar akun':'Masuk dengan email'}</button>${dashboardRole?'<p class="s">Akun dashboard diberikan oleh pengelola iLitterless.</p>':`<button type="button" class="btn link w" data-auth="${registration?'email':'reg'}" ${S.busy?'disabled':''}>${registration?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</button>`}${registration?'':`<div class="auth-secondary"><button type="button" class="btn link" data-auth="forgot">Lupa kata sandi?</button>${dashboardRole?'':'<button type="button" class="btn link" data-auth="verify">Kirim ulang verifikasi</button>'}</div>`}</div></form>`;
+ </div><div class="dock"><button type="submit" class="btn y w" ${S.busy?'disabled':''}>${S.busy?'Mohon tunggu…':registration?'Daftar akun':'Masuk dengan email'}</button>${dashboardRole?'<p class="s">Akun dashboard diberikan oleh pengelola iLitterless.</p><a class="btn o w" href="/warga/">Masuk sebagai warga</a>':`<button type="button" class="btn link w" data-auth="${registration?'email':'reg'}" ${S.busy?'disabled':''}>${registration?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</button>`}${registration?'':`<div class="auth-secondary"><button type="button" class="btn link" data-auth="forgot">Lupa kata sandi?</button>${dashboardRole?'':'<button type="button" class="btn link" data-auth="verify">Kirim ulang verifikasi</button>'}</div>`}</div></form>`;
 }
 
 function articleCard(article,admin=false){
@@ -181,11 +182,11 @@ home(){const u=U(S.me),p=pts(S.me),i=stg(p),nx=STG[i+1],sd=saldo(S.me),g=S.gain;
  <section class="card article-entry"><h3>Penjemputan sampah</h3><p class="s">Hubungi tim iLitterless melalui WhatsApp untuk mengajukan penjemputan. Jadwal menunggu konfirmasi tim.</p><a class="btn n" data-pickup href="https://wa.me/6282150387645?text=${encodeURIComponent('Halo tim iLitterless, saya ingin mengajukan penjemputan sampah.\n\nNama:\nAlamat penjemputan:\nJenis sampah:\nPerkiraan berat / jumlah:\nUsulan waktu penjemputan:')}" target="_blank" rel="noopener noreferrer">${ic('chat')}Minta penjemputan</a></section>
  <div class="card article-entry"><h3>Cerita kegiatan warga</h3><p class="s">Kirim foto dan tulisan ke tim iLitterless. Dapatkan ${ARTICLE_POINTS} poin setelah lolos kurasi.</p><button class="btn o" data-go="artikel">Kirim artikel kegiatan</button></div>
  <div class="pcard"><div class="row sp" style="align-items:flex-start;position:relative"><div><div class="lbl">Poin Anda</div><div class="num" id="ptsNum">${g>0?sd-g:sd}</div></div><button class="btn ghost sm" data-go="hadiah">${ic('gift')}Tukar hadiah</button></div>${g>0?`<span class="gain">+${g}</span>`:''}
- <div style="margin-top:12px;position:relative"><div class="b">${STG[i][1]}</div><div class="lbl">${nx?`${nx[0]-p} poin lagi, Bibu tumbuh jadi ${STG[i+1][1]}`:'Tahap tertinggi'}</div><div class="bar" style="margin-top:8px"><i style="width:${nx?Math.min(100,(p-STG[i][0])/(nx[0]-STG[i][0])*100):100}%"></i></div></div></div>
+ <div style="margin-top:12px;position:relative"><div class="b">${STG[i][1]}</div><div class="lbl">${nx?`${nx[0]-p} poin lagi, Cobi tumbuh jadi ${STG[i+1][1]}`:'Tahap tertinggi'}</div><div class="bar" style="margin-top:8px"><i style="width:${nx?Math.min(100,(p-STG[i][0])/(nx[0]-STG[i][0])*100):100}%"></i></div></div></div>
  ${u.notes.length?`<div class="sec"><h3>Kabar terbaru</h3>${u.notes.slice(0,2).map(n=>`<div class="wabub"><small>COBI</small>${esc(n)}</div>`).join('')}</div>`:''}
  <section class="card home-quiz" aria-labelledby="homeQuizTitle"><h3 id="homeQuizTitle">Kuis minggu ini</h3><p class="s">10 pertanyaan setiap Minggu. Jawaban hanya sekali; hingga 10 poin per minggu.</p><p>${S.quiz?.answered||0}/10 terjawab${S.quiz?.completed?' · Selesai':''}</p><button class="btn n" data-go="kuis">${S.quiz?.completed?'Lihat hasil kuis':'Buka kuis mingguan'}</button></section>
 
- <section class="sec home-feed"><h3>Kegiatan warga terbaru</h3>${activityFeed(S.feed||[])}</section></div>`},
+ <section class="sec home-feed"><h3>Kegiatan warga terbaru</h3>${activityFeed(S.feed||[])}</section><section class="sec"><h3>Artikel kegiatan warga</h3>${publicArticleFeed(S.publicArticles)}</section></div>`},
 profil(){return profileForm(U(S.me),S.profileRequired,S.communityOptions||[])},
 kuis(){return quizScreen(S.quiz)},
 
@@ -202,9 +203,9 @@ catat(){const c=S.c;
  <p style="font-size:var(--fs-m);margin:0">${c.queued?`Aksi <b>${esc(t.n)}</b> tersimpan di perangkat. Buka aplikasi saat koneksi kembali untuk mengirimkannya.`:`Aksi <b>${esc(t.n)}</b> sudah tersimpan di server dan menunggu pemeriksaan petugas. Hasilnya muncul di riwayat dan kabar terbaru.`}</p></div>
  <div class="dock"><button class="btn y w" data-go="home">Kembali ke beranda</button><button class="btn link w" data-start>Catat aksi lain</button></div></div>`},
 belajar(){const u=U(S.me);return head('Belajar')+`<div class="pad"><div class="row" style="border:1px solid var(--line);border-radius:var(--r-m);padding:12px"><div style="width:100px;flex:none">${bibu('read')}</div><div><div class="b" style="font-size:var(--fs-l)">${LES.filter(lesson=>u.ls.has(lesson.id)).length} dari ${LES.length} materi selesai</div><div class="s">Modul pembelajaran dari tim iLitterless. Kuis mingguan tersedia di menu Kuis.</div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,LES.filter(lesson=>u.ls.has(lesson.id)).length/Math.max(1,LES.length)*100)}%"></i></div></div></div>
- <div class="list">${LES.map(L=>{const d=u.ls.has(L.id);return `<div style="padding:12px 0;border-top:1px solid var(--line)" class="lrow"><div class="row" style="align-items:flex-start"><span class="cic" style="background:var(--sea)">${ic(L.i)}</span><div style="flex:1"><div class="b" style="font-size:var(--fs-m)">${esc(L.t)}</div><div class="s">${d?'Sudah selesai':L.q?'Modul teks':({video:'Video',powerpoint:'PowerPoint',module:'Modul',text:'Teks manual'}[L.kind]||'Materi')}</div></div>${d?pill('verified').replace('Sudah dicek','Selesai'):''}</div>
+ <div class="list">${LES.map(L=>{const d=u.ls.has(L.id);return `<div style="padding:12px 0;border-top:1px solid var(--line)" class="lrow"><div class="row" style="align-items:flex-start"><span class="cic" style="background:var(--sea)">${ic(L.i)}</span><div style="flex:1"><div class="b" style="font-size:var(--fs-m)">${esc(L.t)}</div><div class="s">${d?'Sudah selesai':L.q?'Modul teks':({video:'Video',powerpoint:'PowerPoint',module:'Modul',text:'Teks manual'}[L.kind]||'Materi')}</div></div>${d?pill('verified').replace('Sudah dicek','Selesai'):''}</div>${materialPreview(L)}
  <div class="row" style="margin-top:8px">${!L.kind||L.kind==='text'?`<button class="btn n sm" style="flex:1" data-les="${L.id}" data-listen>${ic('sound')}Dengarkan</button>`:''}<button class="btn o sm" style="flex:1" data-les="${L.id}">${ic('book')}Buka materi</button></div></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}</div></div>`},
-hadiah(){const u=U(S.me),sd=saldo(S.me);return head('Tukar hadiah')+`<div class="pad"><div class="pcard" style="display:grid;grid-template-columns:1fr 90px;align-items:center"><div style="position:relative"><div class="lbl">Poin yang bisa ditukar</div><div class="num">${sd}</div><div class="lbl" style="margin-top:4px">Menukar poin tidak mengurangi pertumbuhan Bibu.</div></div>${bibu('happy')}</div>
+hadiah(){const u=U(S.me),sd=saldo(S.me);return head('Tukar hadiah')+`<div class="pad"><div class="pcard" style="display:grid;grid-template-columns:1fr 90px;align-items:center"><div style="position:relative"><div class="lbl">Poin yang bisa ditukar</div><div class="num">${sd}</div><div class="lbl" style="margin-top:4px">Menukar poin tidak mengurangi pertumbuhan Cobi.</div></div>${bibu('happy')}</div>
  <div class="list">${REW.map(r=>`<div class="rw"><span class="cic" style="background:var(--btn);width:56px;height:56px">${ic('gift','width:28px;height:28px')}</span><div><div class="b" style="font-size:var(--fs-m)">${esc(r.n)}</div><div class="s">${r.p} poin · Stok ${r.stock}</div></div><button class="btn ${sd>=r.p&&r.stock?'n':'o'} sm" data-rew="${r.id}" ${sd>=r.p&&r.stock?'':'disabled'}>${!r.stock?'Stok habis':sd>=r.p?'Tukar':`Kurang ${r.p-sd}`}</button></div>`).join('')}</div>
  ${u.vouchers.length?`<div class="sec"><h3>Kupon saya</h3>${u.vouchers.map(v=>`<div class="vch"><div class="s">${esc(v.n)} · ${v.redeemed?'Sudah digunakan':'Tunjukkan ke petugas'}</div><div class="code">${v.code}</div></div>`).join('')}</div>`:''}
  <p class="s" style="margin:0">Hadiah dapat ditukar selama stok tersedia. Petugas memverifikasi kupon saat pengambilan.</p></div>`},
@@ -241,7 +242,7 @@ komunitas(){
   ${S.community.every(group=>!group.points)?'<p class="community-empty" role="status">Belum ada poin komunitas. Mulai dari satu aksi atau selesaikan materi belajar untuk berkontribusi.</p>':''}
   <p class="s">Poin bertambah dari aksi harian, belajar, setoran, kuis mingguan, dan artikel yang lolos kurasi. Penukaran hadiah tidak mengurangi total ini. Poin sama mendapat peringkat sama; komunitas tanpa poin belum berperingkat. Daftar anggota menampilkan nama dan poin. Email dan WhatsApp tetap khusus petugas.</p>
  </section>
- <section class="community-activity-section"><div class="home-ranking-heading"><div><h2>Aksi terbaru komunitas</h2><p class="s">${S.syncedAt?'Diperbarui '+new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}).format(S.syncedAt)+' WIB.':'Kegiatan yang telah diperiksa petugas.'}</p></div><button type="button" class="btn o sm" data-refresh-community>Perbarui komunitas</button></div>${latest.length?activityFeed(latest):`<div class="card community-first-action"><div class="community-small-mascot">${bibu('idea')}</div><div><h3>Setiap aksi punya tempat di sini.</h3><p class="s">Belum ada aksi ${esc(own.l)} di daftar kegiatan terbaru. Aksi yang disetujui petugas bisa tampil pada daftar ini.</p><button class="btn n sm" data-start>Catat aksi bersama Bibu</button></div></div>`}</section></div>`;
+ <section class="community-activity-section"><div class="home-ranking-heading"><div><h2>Aksi terbaru komunitas</h2><p class="s">${S.syncedAt?'Diperbarui '+new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}).format(S.syncedAt)+' WIB.':'Kegiatan yang telah diperiksa petugas.'}</p></div><button type="button" class="btn o sm" data-refresh-community>Perbarui komunitas</button></div>${latest.length?activityFeed(latest):`<div class="card community-first-action"><div class="community-small-mascot">${bibu('idea')}</div><div><h3>Setiap aksi punya tempat di sini.</h3><p class="s">Belum ada aksi ${esc(own.l)} di daftar kegiatan terbaru. Aksi yang disetujui petugas bisa tampil pada daftar ini.</p><button class="btn n sm" data-start>Catat aksi bersama Cobi</button></div></div>`}</section></div>`;
 },
 saya(){const u=U(S.me),p=pts(S.me),my=mine(S.me).slice().reverse();
  const community=S.community.find(group=>group.id===u.communityId);
@@ -258,7 +259,7 @@ saya(){const u=U(S.me),p=pts(S.me),my=mine(S.me).slice().reverse();
 
 function videoWatchURL(embed){try{const url=new URL(embed);if(url.hostname==='www.youtube-nocookie.com')return 'https://www.youtube.com/watch?v='+encodeURIComponent(url.pathname.split('/').at(-1));if(url.hostname==='player.vimeo.com')return 'https://vimeo.com/'+encodeURIComponent(url.pathname.split('/').at(-1));}catch{}return '#';}
 function sheet(){const sh=S.sheet;if(!sh)return '';
- if(sh.t==='grow')return `<div class="sheet"><div style="text-align:center"><div style="width:190px;margin:0 auto" class="pop">${bibu('proud',{crown:sh.i>=2})}</div><h2 class="t1">Bibu tumbuh!</h2><p>Sekarang Bibu menjadi <b>${STG[sh.i][1]}</b>${sh.i>=2?' dan mendapat mahkota daun':''}. Terima kasih sudah rajin beraksi.</p><button class="btn y w" data-close>Lanjut</button></div></div>`;
+ if(sh.t==='grow')return `<div class="sheet"><div style="text-align:center"><div style="width:190px;margin:0 auto" class="pop">${bibu('proud',{crown:sh.i>=2})}</div><h2 class="t1">Cobi tumbuh!</h2><p>Sekarang Cobi menjadi <b>${STG[sh.i][1]}</b>${sh.i>=2?' dan mendapat mahkota daun':''}. Terima kasih sudah rajin beraksi.</p><button class="btn y w" data-close>Lanjut</button></div></div>`;
  if(sh.t==='help')return `<div class="sheet" data-bg><div><div class="row sp"><h2 class="t1" style="font-size:var(--fs-xl)">Bantuan</h2><button class="back" data-close aria-label="Tutup">${ic('x')}</button></div>
  <div class="row" style="border:1px solid var(--line);border-radius:var(--r-m);padding:8px"><div style="width:80px;flex:none">${bibu('happy')}</div><p style="font-size:var(--fs-m)">Butuh bantuan? Datangi petugas COBI di kelurahan Anda. Tunjukkan Kartu Bibu agar petugas dapat membantu pencatatan.</p></div>
  <div>${[['Bagaimana cara mencatat aksi?','Tekan "Catat aksi hari ini", pilih gambar aksi, lalu unggah foto.'],['Di mana hasil pemeriksaan?','Lihat Riwayat aksi di menu Saya atau Kabar terbaru di Beranda.'],['Saya tidak bisa memotret. Bagaimana?','Tunjukkan Kartu Bibu di menu Saya ke petugas. Petugas akan mencatatkan aksi Anda.'],['Poin bisa ditukar dengan apa?','Buka Hadiah. Kupon yang didapat ditunjukkan ke petugas saat pengambilan.']].map(([q,a])=>`<details class="faq"><summary>${q}</summary><p style="margin-top:4px;font-size:var(--fs-m)">${a}</p></details>`).join('')}</div></div></div>`;
@@ -275,7 +276,8 @@ function sheet(){const sh=S.sheet;if(!sh)return '';
 
 function countUp(el,from,to){if(reduce||!el){if(el)el.textContent=to;return}const t0=performance.now(),d=1000;
  const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
-function renderP(){pdfCleanup();pdfCleanup=()=>{};if(S.me&&S.profileRequired)S.tab='profil';if(S.me)history.replaceState(null,'',location.pathname+location.search+'#'+S.tab);const ph=$('#phone');
+let previewCleanup=()=>{};
+function renderP(){previewCleanup();pdfCleanup();pdfCleanup=()=>{};if(S.me&&S.profileRequired)S.tab='profil';if(S.me)history.replaceState(null,'',location.pathname+location.search+'#'+S.tab);const ph=$('#phone');
  ph.dataset.screen=S.tab;
  $('#scr').dataset.screen=S.tab;
  document.body.classList.toggle('resident-signed-in',!!S.me);
@@ -289,12 +291,13 @@ ph.classList.toggle('noauth',!S.me);ph.classList.toggle('big',S.big);
   if(S.loading){$('#scr').innerHTML=`<div class="pad" aria-busy="true" aria-label="Memuat"><div class="sk" style="height:24px;width:40%"></div><div class="sk" style="height:40px;width:70%"></div><div class="sk" style="height:100px"></div><div class="sk" style="height:150px"></div><div class="sk" style="height:200px"></div></div>`;$('#sheet').innerHTML='';$('#tabbar').innerHTML='';netBar();return}
   $('#scr').innerHTML=(SCR[S.tab]||SCR.home)();$('#sheet').innerHTML=sheet();
   if(S.tab==='belajar')$('#scr .pad')?.insertAdjacentHTML('afterbegin','<p class="learning-participation-note">Poin belajar mencatat partisipasi berdasarkan pengakuan Anda, bukan bukti pemahaman. Buka materi sebelum menandai selesai. Kuis mingguan tersedia melalui Beranda.</p>');
-  if(['home','saya'].includes(S.tab))$('#scr .pad')?.insertAdjacentHTML('beforeend','<details class="faq"><summary>Tentang COBI dan Kartu Bibu</summary><p>COBI adalah Community Base Of iLitterless Indonesia. Kartu Bibu adalah identitas warga untuk bantuan pencatatan. Bibu tumbuh menunjukkan tahapan akumulasi poin, bukan penilaian pemahaman belajar.</p></details>');
+  if(['home','saya'].includes(S.tab))$('#scr .pad')?.insertAdjacentHTML('beforeend','<details class="faq"><summary>Tentang COBI dan Kartu Bibu</summary><p>COBI (Community Base Of iLitterless Indonesia) membantu warga mencatat aksi lingkungan, belajar, dan berkontribusi bersama komunitas. Cobi adalah maskot paus yang menemani warga di aplikasi. Kartu Bibu adalah identitas warga untuk bantuan pencatatan. Cobi tumbuh menunjukkan tahapan akumulasi poin, bukan penilaian pemahaman belajar.</p></details>');
   const completion=$('#sheet [data-complete]');if(completion&&!completion.disabled)completion.textContent='Catat partisipasi belajar · +'+(S.pointRules?.learning??20)+' poin';
   if(S.tab==='artikel'&&S.articleDraft.editId)$('#articleForm [type=submit]')?.insertAdjacentHTML('beforebegin','<label>Alasan perubahan<textarea id="articleEditReason" required minlength="5" maxlength="500">'+esc(S.articleDraft.reason||'')+'</textarea></label>');
   if(S.tab==='saya')$('#scr .profile-secondary .sec')?.insertAdjacentHTML('beforeend','<button class="btn o" data-go="riwayat">Lihat semua riwayat</button>');
   if(S.tab==='riwayat'&&!S.residentHistory&&!S.historyError&&!S.historyLoading)loadResidentHistory();
   if(!S.sheet&&S.focused){S.focused=null;const selector=S.dialogTrigger,index=S.dialogTriggerIndex||0;requestAnimationFrame(()=>document.querySelectorAll(selector||'#tabbar button')[index]?.focus({preventScroll:true}));}
+  previewCleanup=mountMaterialPreviews($('#phone'));
   const reader=$('[data-pdf-reader]');if(reader)import('./pdf-reader.js').then(({mountPDF})=>{if(reader.isConnected)pdfCleanup=mountPDF(reader);}).catch(()=>{if(reader.isConnected)reader.querySelector('[data-pdf-status]').textContent='Pembaca PDF tidak dapat dimuat. Buka berkas melalui tombol di bawah.';});
   {const sh=$('#sheet .sheet');if(sh){sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');const h=sh.querySelector('h2');if(h){h.id='shT';h.tabIndex=-1;sh.setAttribute('aria-labelledby','shT');if(S.focused!==S.sheet){S.focused=S.sheet;h.focus({preventScroll:true})}}}}
   if(S.gain>0){countUp($('#ptsNum'),sd-S.gain,sd);confetti();u.mood=null}
@@ -307,6 +310,7 @@ ph.classList.toggle('noauth',!S.me);ph.classList.toggle('big',S.big);
    QRCode.toCanvas(canvas,u.bibu,{width:160,margin:2,color:{dark:'#11181c',light:'#ffffff'}})
     .catch(()=>{q.textContent=u.bibu;});
   }}
+ $('#scr').insertAdjacentHTML('beforeend','<footer class="site-copyright">© 2026 Sunrise Ads Digital Marketing</footer>');
  netBar();const wq=waQ();$('#wa').innerHTML=wq.length?`<button class="wa-b" data-wab><span class="wi">${ic('chat')}</span><span><small>WhatsApp · COBI · baru saja</small><span>${esc(wq[0])}</span></span></button>`:''}
 
 /* ---------- staff ---------- */
@@ -462,7 +466,7 @@ document.addEventListener('click',async e=>{const profile=document.querySelector
  if(d.accessTab!==undefined){S.accessRequestId=(S.accessRequestId||0)+1;S.accessLoading=false;S.userDecision=null;S.accessTab=d.accessTab;S.accessPage=1;if(d.accessTab==='materials'){S.materialEdit=null;S.materialData=null;renderSuperadmin();return loadMaterials();}if(d.accessTab==='locations'){S.locationData=null;renderSuperadmin();return loadLocations();}if(d.accessTab==='activities'){S.activityData=null;S.activityEdit=null;loadActivities();return renderSuperadmin();}return refreshAccess()}
  if(d.accessPage!==undefined){S.accessPage=Number(d.accessPage);return refreshAccess()}
  if(d.resetResidentFilters!==undefined){S.residentFilters=emptyResidentFilters();return renderA()}
- if(d.logout!==undefined){await api('/auth/logout',{});S.memberGroup=null;S.memberData=null;S.groupData=null;S.groupDelete=null;S.materialRequest=(S.materialRequest||0)+1;S.materialData=null;S.materialEdit=null;S.materialQuery='';S.materialHistory=false;S.materialStatus='';S.materialPage=1;S.materialError='';S.userDecision=null;S.locationData=null;S.locationDraft='';S.locationQuery='';S.locationPage=1;S.locationError='';S.accessRequestId=(S.accessRequestId||0)+1;S.accessLoading=false;S.activityRequest=(S.activityRequest||0)+1;S.activityData=null;S.activityEdit=null;S.activityQuery='';S.activityHistory=false;S.activityPage=1;S.accessData=null;S.accessQuery='';S.accessTab='users';S.accessPage=1;S.accessError='';S.account=null;S.me=null;S.auth='email';S.form={email:'',password:'',name:'',loc:'',err:''};S.wa=[];S.sheet=null;users.length=acts.length=trx.length=0;return route()}
+ if(d.logout!==undefined){await api('/auth/logout',{});S.memberGroup=null;S.memberData=null;S.groupData=null;S.groupDelete=null;S.materialRequest=(S.materialRequest||0)+1;S.materialData=null;S.materialEdit=null;S.materialQuery='';S.materialHistory=false;S.materialStatus='';S.materialPage=1;S.materialError='';S.userDecision=null;S.locationData=null;S.locationDraft='';S.locationQuery='';S.locationPage=1;S.locationError='';S.accessRequestId=(S.accessRequestId||0)+1;S.accessLoading=false;S.activityRequest=(S.activityRequest||0)+1;S.activityData=null;S.activityEdit=null;S.activityQuery='';S.activityHistory=false;S.activityPage=1;S.accessData=null;S.accessQuery='';S.accessTab='users';S.accessPage=1;S.accessError='';S.account=null;S.me=null;S.auth='email';S.form={email:'',password:'',name:'',loc:'',err:''};S.wa=[];S.sheet=null;users.length=acts.length=trx.length=0;location.replace('/warga/');return}
  if(d.go){if(d.go==='riwayat'){S.residentHistory=null;S.historyError='';S.historyPage=1;}history.pushState(null,'',location.pathname+location.search+'#'+d.go);S.tab=d.go;renderP();top0();return}
  if(d.start!==undefined){S.c=d.start?{step:2,tile:d.start,photo:null}:{step:1,tile:null,photo:null};S.tab='catat';renderP();top0();return}
  if(d.tile){S.c={step:2,tile:d.tile,photo:null};renderP();top0();return}
@@ -577,7 +581,7 @@ document.addEventListener('submit',async e=>{
    if(S.auth==='reset'){await api('/auth/reset',{token:S.resetToken,password:S.form.password});S.resetToken=null;S.form.password='';S.auth='email';S.busy=false;renderP();toast('Kata sandi diperbarui. Silakan masuk.');return;}
    const result=await api('/auth/'+(S.auth==='reg'?'register':'login'),S.form);S.form.password='';
    if(result.needsVerification){S.auth='verify';S.busy=false;renderP();return;}
-   S.account=result.account;await sync();S.tab='home';S.biWeek=WEEK;S.busy=false;route();
+   S.account=result.account;if(dashboardRole&&!result.account.roles.includes(dashboardRole)){location.replace(dashboardPaths[result.account.role]);return;}await sync();S.tab='home';S.biWeek=WEEK;S.busy=false;route();
   }
   catch(error){S.form.err=error.message;S.form.password='';S.busy=false;if(error.verificationRequired||(error.status===503&&S.auth==='reg'))S.auth='verify';renderP();}return;
  }
@@ -613,7 +617,7 @@ async function initialize(){
   if(token&&['verify','reset'].includes(mode)){
    history.replaceState(null,'',location.pathname);
    if(mode==='reset'){S.resetToken=token;S.auth='reset';S.ready=true;route();return;}
-   const result=await api('/auth/verify',{token});S.account=result.account;await sync();S.biWeek=WEEK;S.ready=true;route();return;
+   const result=await api('/auth/verify',{token});S.account=result.account;if(dashboardRole&&!result.account.roles.includes(dashboardRole)){location.replace(dashboardPaths[result.account.role]);return;}await sync();S.biWeek=WEEK;S.ready=true;route();return;
   }
   const {account}=await api('/auth/me');S.account=account;if(account){await sync();S.biWeek=WEEK;if(S.me)await flushQueue(S.me).then(sync).catch(()=>{});}S.ready=true;route();
  }

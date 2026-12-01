@@ -35,3 +35,18 @@ export function mountPDF(root){
  load();
  return ()=>{disposed=true;generation++;clearTimeout(resizeTimer);observer.disconnect();renderTask?.cancel();loading?.destroy();root.removeEventListener('click',click);root.removeEventListener('change',change);root.querySelector('form').removeEventListener('submit',jump);};
 }
+
+export function mountPDFPreview(root){
+ let disposed=false,task;
+ const loading=getDocument({url:'/api/material-files/'+encodeURIComponent(root.dataset.materialPreview),cMapUrl:'/pdfjs-assets/cmaps/',cMapPacked:true,standardFontDataUrl:'/pdfjs-assets/standard_fonts/',wasmUrl:'/pdfjs-assets/wasm/',isEvalSupported:false,enableXfa:false});
+ (async()=>{try{
+  const pdf=await loading.promise;if(disposed)return;
+  const page=await pdf.getPage(1);if(disposed)return;
+  const canvas=root.querySelector('canvas'),base=page.getViewport({scale:1}),view=page.getViewport({scale:Math.min(root.clientWidth||320,480)/base.width}),ratio=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.floor(view.width*ratio);canvas.height=Math.floor(view.height*ratio);
+  task=page.render({canvasContext:canvas.getContext('2d'),viewport:view,transform:[ratio,0,0,ratio,0,0]});await task.promise;if(disposed)return;
+  canvas.hidden=false;root.querySelector('figcaption').textContent='Halaman pertama · '+pdf.numPages+' halaman';
+ }catch{if(!disposed)root.querySelector('figcaption').textContent='Pratinjau tidak tersedia. Gunakan Buka materi untuk mencoba membaca berkas.';}
+ finally{if(!disposed)await loading.destroy();}})();
+ return ()=>{disposed=true;task?.cancel();loading.destroy();};
+}

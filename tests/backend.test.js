@@ -451,3 +451,25 @@ test('assisted profile removal and unused location deletion require Super Admin 
  assert.equal((await f.call(location,{operation:'delete',reason:'Kelurahan uji tidak digunakan',confirmation:'HAPUS'},root.cookie)).status,200);
  assert.ok(!(await f.call('/locations')).body.locations.some(l=>l.name==='Kelurahan Tanpa Referensi'));
 });
+
+test('curated articles appear publicly and photo access follows approval and archive state',async t=>{
+ const f=await fixture(t),resident=await f.resident(),admin=await f.staff('admin');
+ const result=await f.call('/articles',{body:'Warga bersama-sama membersihkan lingkungan dan memilah sampah untuk didaur ulang.',participants:'Komunitas pengujian',occurredOn:'2026-01-10',photo,clientId:randomUUID()},resident.cookie),article=result.body.article;
+ assert.equal((await f.call('/public/overview')).body.articles.length,0);
+ assert.equal((await f.call('/public/article-photos/'+article.id)).status,404);
+ assert.equal((await f.call('/articles/'+article.id+'/review',{status:'verified'},admin.cookie)).status,200);
+ const published=(await f.call('/public/overview')).body.articles.find(a=>a.id===article.id);
+ assert.equal(published.body,article.body);assert.equal(published.participants,article.participants);assert.equal(published.uid,undefined);assert.equal(published.email,undefined);
+ assert.equal((await f.call('/public/article-photos/'+article.id)).status,200);
+ assert.equal((await f.call('/manage/articles/'+article.id,{operation:'archive',reason:'Tarik artikel pengujian'},admin.cookie)).status,200);
+ assert.equal((await f.call('/public/overview')).body.articles.length,0);assert.equal((await f.call('/public/article-photos/'+article.id)).status,404);
+});
+test('published lesson title can be renamed with audit and without losing completion or points',async t=>{
+ const f=await fixture(t),r=await f.resident(),admin=await f.staff('admin');await f.call('/lessons/l1/open',{},r.cookie);await f.call('/lessons/l1/complete',{},r.cookie);
+ const before=(await f.call('/bootstrap',undefined,r.cookie)).body;
+ assert.equal((await f.call('/materials/l1/rename',{title:'Judul baru',reason:'Perbaikan judul'},r.cookie)).status,403);
+ assert.equal((await f.call('/materials/l1/rename',{title:'x',reason:'Perbaikan judul'},admin.cookie)).status,400);
+ assert.equal((await f.call('/materials/l1/rename',{title:'Judul materi diperbarui',reason:'Perbaikan judul'},admin.cookie)).status,200);
+ const after=(await f.call('/bootstrap',undefined,r.cookie)).body;assert.equal(after.lessons.find(l=>l.id==='l1').t,'Judul materi diperbarui');assert.equal(after.users[0].points,before.users[0].points);assert.deepEqual(after.users[0].ls,before.users[0].ls);
+ const history=(await f.call('/material-management?history=true',undefined,admin.cookie)).body;assert.equal(history.rows[0].operation,'rename');assert.ok(history.rows[0].previousTitle);
+});

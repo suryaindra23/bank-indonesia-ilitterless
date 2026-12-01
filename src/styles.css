@@ -1,4 +1,5 @@
 /* Brand reference: https://ilitterlessindonesia.org/ (25 November 2026). */
+.site-copyright{padding:20px;text-align:center;font-size:13px;color:#334155;overflow-wrap:anywhere}.dashboard-copyright{border-top:1px solid #E5E7EB}.dashboard-page:not(.staff-app)>.dashboard-copyright{display:none}
 :root{color-scheme:light;--bg:#ffffff;--ink:#11181c;--mute:#71717a;--line:#e4e4e7;--card:#ffffff;--soft:#f4f4f5;--tint:#e8f3f2;--tint2:#d3e8e6;--sky1:#ffffff;--sky2:#ffffff;--sea:#007573;--seadk:#005654;--navy:#11181c;--hd:#11181c;--btn:#007573;--onbrand:#ffffff;--sun:#ffc21a;--leaf:#126e3b;--leafs:#dff4e7;--red:#c62f2f;--reds:#fde6e6;--amber:#8f5c00;--ambers:#fff0c4;--wa:#1faa59;--fs-xs:13px;--fs-s:15px;--fs-m:17px;--fs-l:20px;--fs-xl:24px;--fs-2xl:32px;--fs-num:48px;--r-s:12px;--r-m:14px;--r-pill:999px;--fh:Montserrat,system-ui,sans-serif;--wab:#e3f7d6}
 :root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -620,3 +621,11 @@ body{background:var(--bg)}
 .management-root .admin-form input:not([type=checkbox]),.management-root .admin-form select,#residentHistoryFilter input,#residentHistoryFilter select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
 #residentHistoryFilter{margin:20px 0}.management-root .admin-form{align-self:start}
 @media(max-width:600px){.management-root .activity-search{display:grid;grid-template-columns:minmax(0,1fr)}.management-root .activity-search label{width:100%;min-width:0}.management-root .activity-search>.btn{width:100%}}
+
+.material-preview{margin:16px 0;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:200px;text-align:center;overflow:hidden}
+.material-preview canvas{display:block;max-width:100%;height:auto;max-height:320px;object-fit:contain;margin:auto;background:white}
+.material-preview canvas[hidden]{display:none}
+.material-preview figcaption{font-size:var(--fs-s);margin-top:8px}
+.material-excerpt{margin:12px 0;padding:12px;background:var(--soft);border-radius:12px}
+.material-excerpt>p:last-child{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.article-public-copy{white-space:pre-line;overflow-wrap:anywhere}

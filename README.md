@@ -257,3 +257,13 @@ Warga membuka **Saya → Lihat semua riwayat** untuk 12 catatan per halaman deng
 Bootstrap Bank Indonesia kini berisi agregat backend: metrik per minggu/kelurahan, status, kategori, sumber, dan material; array individu dikosongkan. ID warga, Bibu ID, kontak, catatan dan alasan penolakan tidak dikirim. Foto publik diperiksa pada setiap permintaan; penyimpanan remote diproksi melalui aplikasi sehingga tidak menerbitkan URL Storage publik sementara baru. Sembunyikan dari Beranda menarik akses foto baru tanpa mengubah poin. Salinan yang sudah diunduh tidak dapat ditarik kembali.
 
 Inisialisasi master CRUD, aturan poin, snapshot, dan riwayat baru memakai state JSON transaksional yang sudah ada pada SQLite/PostgreSQL; tidak memerlukan tabel SQL tambahan. Instalasi lama tetap harus memiliki schema dasar terbaru (`npm run db:setup`). Semua pengujian menggunakan data terpisah dari data operasional.
+
+## Pembaruan alur warga dan materi
+
+Daftar Belajar menampilkan halaman pertama PDF tanpa membuka dialog materi. Preview dimuat saat kartu terlihat dan tidak mencatat materi sebagai sudah dibuka atau selesai. Teks manual menampilkan cuplikan; berkas Word/PowerPoint tetap dibuka melalui tombol materi, sehingga belum memiliki preview halaman asli.
+
+Petugas dan Super Admin dapat mengganti judul langsung melalui **Kelola belajar → Edit judul**. Isi judul baru dan alasan, lalu simpan. Berkas, status terbit/arsip, riwayat selesai dan poin dipertahankan; perubahan tercatat di Riwayat materi.
+
+Keluar mengarahkan ke login warga. Akun warga yang masuk dari URL petugas diarahkan ke aplikasi warga setelah autentikasi berhasil. Hak akses dashboard tetap diperiksa server.
+
+Artikel yang lolos kurasi tampil pada bagian **Artikel kegiatan warga** di landing page dan Beranda warga, termasuk tulisan, pihak yang terlibat, tanggal dan foto yang dikirim untuk publikasi. Artikel pending, ditolak atau diarsipkan tidak dipublikasikan; akses foto publik diperiksa pada setiap permintaan. Deskripsi COBI dan pengenalan maskot Cobi tersedia pada landing page dan informasi aplikasi warga.
