@@ -30,7 +30,11 @@ const BIBU_DEFS=`<radialGradient id="bBody" cx=".36" cy=".3" r=".85"><stop offse
 <linearGradient id="bDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4f0ff"/><stop offset="1" stop-color="#3aa3ff"/></linearGradient>
 <linearGradient id="bGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#37cc74"/><stop offset="1" stop-color="#127a3b"/></linearGradient>
 <clipPath id="bClip"><ellipse cx="66" cy="72" rx="48" ry="43"/></clipPath>`;
-function bibu(){return '<img class="bibu brand-illustration" src="/brand/ilitterless-symbol.png" alt="Cobi, maskot paus COBI" width="450" height="383">';}
+function bibu(pose='happy'){
+ const poses={wave:[0,0],happy:[1,0],proud:[1,1],cheer:[3,2],read:[2,1],idea:[3,1],cool:[1,2],tumbler:[2,0],help:[0,1]};
+ const [x,y]=poses[pose]||poses.happy;
+ return `<span class="bibu cobi-mascot cobi-${pose in poses?pose:'happy'}" role="img" aria-label="Cobi, maskot COBI" style="--cobi-x:${x*100/3}%;--cobi-y:${y*50}%"></span>`;
+}
 
 function legacyBibu(pose='happy',o={}){
  const drop='M0-9c-3 5-5 8-5 10.5a5 5 0 0 0 10 0C5-1 3-4 0-9z';

@@ -13,5 +13,8 @@
       "destination": "/api"
     }
   ],
-  "framework": "vite"
+  "framework": "vite",
+  "env": {
+    "APP_ORIGIN": "https://cobilitterlessindonesia.vercel.app"
+  }
 }

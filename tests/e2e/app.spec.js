@@ -25,6 +25,10 @@ test('email account, uploaded photo, staff review and second-device persistence'
 });
 test('mobile and website layouts, lessons, reward stock and logout', async ({ page }) => {
   await register(page);
+  const mascot=page.locator('#scr .hero .cobi-mascot');await expect(mascot).toBeVisible();await expect(mascot).toHaveCSS('animation-name','none');
+  await page.emulateMedia({reducedMotion:'no-preference'});await page.reload();await expect(mascot).toHaveCSS('animation-name','cobi-hello');await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:900,height:900});await page.locator('#scr .hero').screenshot({path:'data/cobi-mascot-home.png'});
+
   for (const width of [1440, 900, 899, 390, 320]) {await page.setViewportSize({ width, height: 900 });for (const tab of ['home', 'belajar', 'komunitas', 'hadiah', 'saya']) {await page.locator(`#tabbar [data-go="${tab}"]`).click();expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);}}
   await page.locator('#tabbar [data-go="belajar"]').click();await page.locator('[data-les="l1"]').last().click();await expect(page.locator('[data-ans]')).toHaveCount(0);await page.locator('[data-complete="l1"]').click();await expect(page.locator('[role="dialog"]')).toHaveCount(0);await page.reload();await expect(page.locator('#phone')).toHaveAttribute('data-screen','belajar');await page.locator('#tabbar [data-go=home]').click();await expect(page.locator('#ptsNum')).toHaveText('20');
   await page.locator('#tabbar [data-go="saya"]').click();await page.locator('#scr [data-logout]').click();await expect(page.locator('#aEmail')).toBeVisible();await page.reload();await expect(page.locator('#aEmail')).toBeVisible();

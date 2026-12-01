@@ -629,3 +629,11 @@ body{background:var(--bg)}
 .material-excerpt{margin:12px 0;padding:12px;background:var(--soft);border-radius:12px}
 .material-excerpt>p:last-child{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
 .article-public-copy{white-space:pre-line;overflow-wrap:anywhere}
+
+.cobi-mascot{display:block;width:100%;height:auto;aspect-ratio:9/8;background-image:url('/brand/cobi-stickers.png');background-size:400% 300%;background-position:var(--cobi-x,0%) var(--cobi-y,0%);background-repeat:no-repeat;mix-blend-mode:multiply;transform-origin:50% 80%;animation:cobi-hello 2.4s ease-in-out both}
+.cobi-mascot[hidden]{display:none}
+@keyframes cobi-hello{0%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(-7px) rotate(-4deg)}40%{transform:translateY(-2px) rotate(4deg)}60%{transform:translateY(-6px) rotate(-2deg)}80%{transform:translateY(-1px) rotate(2deg)}}
+@keyframes cobi-nod{0%,100%{transform:rotate(0)}35%{transform:rotate(-5deg) translateY(-4px)}70%{transform:rotate(4deg)}}
+@media(hover:hover){.cobi-mascot:hover{animation:cobi-nod .8s ease-in-out both}}
+.cobi-mascot:active{animation:cobi-nod .8s ease-in-out both}
+@media(prefers-reduced-motion:reduce){.cobi-mascot,.cobi-mascot:hover,.cobi-mascot:active{animation:none!important;transform:none!important}}

@@ -267,3 +267,6 @@ Petugas dan Super Admin dapat mengganti judul langsung melalui **Kelola belajar 
 Keluar mengarahkan ke login warga. Akun warga yang masuk dari URL petugas diarahkan ke aplikasi warga setelah autentikasi berhasil. Hak akses dashboard tetap diperiksa server.
 
 Artikel yang lolos kurasi tampil pada bagian **Artikel kegiatan warga** di landing page dan Beranda warga, termasuk tulisan, pihak yang terlibat, tanggal dan foto yang dikirim untuk publikasi. Artikel pending, ditolak atau diarsipkan tidak dipublikasikan; akses foto publik diperiksa pada setiap permintaan. Deskripsi COBI dan pengenalan maskot Cobi tersedia pada landing page dan informasi aplikasi warga.
+
+
+Alamat produksi yang dituju: https://cobilitterlessindonesia.vercel.app/ . `vercel.json` menetapkan `APP_ORIGIN` untuk deployment Vercel agar pemeriksaan origin dan tautan email menggunakan alamat ini. Deployment harus dilakukan ke proyek pemilik domain tersebut, dengan variabel database, Storage dan SMTP yang diperlukan. Konfigurasi lokal `.env` tetap menggunakan localhost.
