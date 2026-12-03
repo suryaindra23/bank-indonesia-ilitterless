@@ -497,3 +497,10 @@ test('registration omits locality and residents enter origin names under the new
  }
  assert.equal((await f.call('/profile',{name:'Warga Pengujian',originType:'lainnya',originName:'',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'},resident.cookie)).status,400);
 });
+
+test('profile saves category alone and preserves existing named membership when category is unchanged',async t=>{
+ const f=await fixture(t),resident=await f.resident();const before=(await f.call('/bootstrap',undefined,resident.cookie)).body.users[0];
+ const values={name:'Warga Tanpa Nama Asal',originType:'komunitas',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'};
+ assert.equal((await f.call('/profile',values,resident.cookie)).status,200);const preserved=(await f.call('/bootstrap',undefined,resident.cookie)).body.users[0];assert.equal(preserved.communityId,before.communityId);assert.equal(preserved.profile.originName,before.profile.originName);
+ for(const originType of ['himpunan','pendidikan','event','instansi','masyarakat','lainnya']){assert.equal((await f.call('/profile',{...values,originType},resident.cookie)).status,200);const state=(await f.call('/bootstrap',undefined,resident.cookie)).body;assert.equal(state.profileRequired,false);assert.equal(state.users[0].profile.originType,originType);assert.equal(state.users[0].points,before.points);}
+});
