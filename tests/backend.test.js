@@ -473,3 +473,15 @@ test('published lesson title can be renamed with audit and without losing comple
  const after=(await f.call('/bootstrap',undefined,r.cookie)).body;assert.equal(after.lessons.find(l=>l.id==='l1').t,'Judul materi diperbarui');assert.equal(after.users[0].points,before.users[0].points);assert.deepEqual(after.users[0].ls,before.users[0].ls);
  const history=(await f.call('/material-management?history=true',undefined,admin.cookie)).body;assert.equal(history.rows[0].operation,'rename');assert.ok(history.rows[0].previousTitle);
 });
+
+test('Super Admin creates missing profile origin groups with audit and citizen cannot create groups',async t=>{
+ const f=await fixture(t),root=await f.staff('superadmin'),resident=await f.resident();
+ const payload={type:'instansi',name:'Universitas Kelompok Baru',reason:'Daftarkan kelompok untuk profil warga'};
+ assert.equal((await f.call('/manage/communities/new',payload,resident.cookie)).status,403);
+ const result=await f.call('/manage/communities/new',payload,root.cookie);assert.equal(result.status,200);const group=result.body.row;
+ const options=(await f.call('/community-options',undefined,resident.cookie)).body.communities;assert.ok(options.some(g=>g.id===group.id&&g.type==='instansi'));
+ assert.equal((await f.call('/manage/communities/new',{...payload,name:'  universitas   kelompok baru  '},root.cookie)).status,409);
+ assert.equal((await f.call('/manage/communities/new',{...payload,type:'kelurahan',name:'Kelurahan tidak terdaftar'},root.cookie)).status,400);
+ const history=(await f.call('/manage/communities?history=true',undefined,root.cookie)).body.rows;assert.equal(history[0].operation,'create');assert.equal(history[0].reason,payload.reason);
+ assert.equal((await f.call('/profile',{name:'Warga Pengujian',originType:'instansi',communityId:group.id,whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'},resident.cookie)).status,200);
+});
