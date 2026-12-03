@@ -277,7 +277,7 @@ Produksi Vercel memilih koneksi Supabase Integration `POSTGRES_URL` melalui `DAT
 
 ## Asal warga saat melengkapi profil
 
-Pilihan Asal warga: Komunitas/NGO, Himpunan, Lembaga Pendidikan (SD, SMP, SMA, Perguruan Tinggi), Event, Instansi, Kelompok Masyarakat, serta Lainnya/isi sendiri. Kelurahan tidak lagi ada pada pilihan ini. Warga cukup memilih kategori **Asal**; tidak ada isian Nama asal, dropdown Pilih kelompok asal, maupun tombol perbarui kelompok. Pengelola tidak perlu membuat kelompok terlebih dahulu.
+Pilihan Asal warga: Komunitas/NGO, Himpunan, Lembaga Pendidikan (SD, SMP, SMA, Perguruan Tinggi), Event, Instansi, Kelompok Masyarakat, serta Lainnya/isi sendiri. Kelurahan tidak lagi ada pada pilihan ini. Warga memilih kategori **Asal**. Khusus **Lainnya/isi sendiri**, kolom **Tulis asal Anda** muncul dan wajib diisi 2–120 karakter; kategori lain tidak meminta isian tambahan. Dropdown Pilih kelompok asal dan tombol perbarui kelompok tidak ditampilkan. Pengelola tidak perlu membuat kelompok terlebih dahulu.
 
 Server mempertahankan asal lama saat kategori tidak berubah. Untuk kategori baru tanpa nama, server memakai label kategori sebagai catatan internal secara transaksional. Klien lama yang masih mengirim nama asal tetap kompatibel. ID keanggotaan tetap dipakai secara internal untuk peringkat dan riwayat; poin serta snapshot aktivitas lama dipertahankan. Kategori Kelurahan lama dan ID kelompok lama tetap dikenali untuk kompatibilitas data, tetapi tidak ditawarkan pada profil baru. Formulir pendaftaran hanya meminta nama, email dan kata sandi; data kelurahan historis tidak dihapus.
 

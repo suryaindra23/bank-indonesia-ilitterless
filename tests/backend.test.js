@@ -502,5 +502,11 @@ test('profile saves category alone and preserves existing named membership when 
  const f=await fixture(t),resident=await f.resident();const before=(await f.call('/bootstrap',undefined,resident.cookie)).body.users[0];
  const values={name:'Warga Tanpa Nama Asal',originType:'komunitas',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'};
  assert.equal((await f.call('/profile',values,resident.cookie)).status,200);const preserved=(await f.call('/bootstrap',undefined,resident.cookie)).body.users[0];assert.equal(preserved.communityId,before.communityId);assert.equal(preserved.profile.originName,before.profile.originName);
- for(const originType of ['himpunan','pendidikan','event','instansi','masyarakat','lainnya']){assert.equal((await f.call('/profile',{...values,originType},resident.cookie)).status,200);const state=(await f.call('/bootstrap',undefined,resident.cookie)).body;assert.equal(state.profileRequired,false);assert.equal(state.users[0].profile.originType,originType);assert.equal(state.users[0].points,before.points);}
+ for(const originType of ['himpunan','pendidikan','event','instansi','masyarakat']){assert.equal((await f.call('/profile',{...values,originType},resident.cookie)).status,200);const state=(await f.call('/bootstrap',undefined,resident.cookie)).body;assert.equal(state.profileRequired,false);assert.equal(state.users[0].profile.originType,originType);assert.equal(state.users[0].points,before.points);}
+});
+
+test('Other origin requires custom text and stores it while ordinary categories need no extra input',async t=>{
+ const f=await fixture(t),r=await f.resident(),body={name:'Warga Pengujian',originType:'lainnya',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'};
+ for(const originName of [undefined,'','x','x'.repeat(121),'<asal>'])assert.equal((await f.call('/profile',{...body,...(originName===undefined?{}:{originName})},r.cookie)).status,400);
+ assert.equal((await f.call('/profile',{...body,originName:'Relawan Mandiri'},r.cookie)).status,200);const saved=(await f.call('/bootstrap',undefined,r.cookie)).body.users[0];assert.equal(saved.profile.originType,'lainnya');assert.equal(saved.profile.originName,'Relawan Mandiri');assert.equal((await f.call('/profile',{...body,originType:'instansi'},r.cookie)).status,200);
 });
