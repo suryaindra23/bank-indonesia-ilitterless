@@ -603,7 +603,7 @@ document.addEventListener('submit',async e=>{
  try{await api('/transactions',{uid,mat:m,kg:k,clientId:crypto.randomUUID()});await sync();toast(`Setoran ${fmt(k)} kg tersimpan.`);renderA();}catch(error){toast(error.message);button.disabled=false;}
 });
 document.addEventListener('change',e=>{
- if(e.target.matches('#profileForm [name=originType]')){const other=e.target.value==='lainnya',area=e.target.form.querySelector('[data-other-origin]'),input=area.querySelector('input');area.hidden=!other;input.disabled=!other;input.required=other;return;}
+
  if(e.target.matches('[data-bank-question]')){const q=S.questionLibrary.find(q=>q.id===e.target.value);if(!q)return;const field=e.target.closest('fieldset');field.querySelector('[name=text]').value=q.text;field.querySelector('[name=explanation]').value=q.explanation;field.querySelectorAll('[name=option]').forEach(input=>input.closest('label').remove());const answer=field.querySelector('[name=answer]');answer.closest('label').insertAdjacentHTML('beforebegin',q.options.map((o,i)=>`<label>Pilihan ${i+1}<input name="option" required maxlength="250" value="${esc(o)}"></label>`).join(''));answer.innerHTML=q.options.map((o,i)=>`<option value="${i}" ${q.answer===i?'selected':''}>Pilihan ${i+1}</option>`).join('');return;}
 
  if(e.target.id==='communityType'){const form=e.target.form,local=e.target.value==='kelurahan';form.querySelector('[data-group-location]').hidden=!local;form.querySelector('[name=location]').disabled=!local;form.querySelector('[data-group-name]').hidden=local;form.querySelector('[name=name]').disabled=local;form.querySelector('[name=name]').required=!local;return;}
