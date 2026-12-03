@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import {managementUI,loadManagement,bindManagement} from './management-ui.js';
 import {reportUI,reportSummary} from './report-ui.js';
 import {historyUI} from './resident-history-ui.js';
-import {communityManagementUI,membersUI,communityOptions,communityTypeLabels,matchingGroups,profileGroupHint} from './community-management-ui.js';
+import {communityManagementUI,membersUI,communityTypeLabels} from './community-management-ui.js';
 import {materialManagementUI} from './material-management-ui.js';
 import {accessPage} from './access-ui.js';
 import {locationsUI} from './admin-management-ui.js';
@@ -105,7 +105,7 @@ const S={role:'peserta',account:null,community:[],me:null,auth:'email',tab:'home
 S.residentFilters=emptyResidentFilters();
 S.articles=[];S.articleDraft={body:'',participants:'',occurredOn:'',photo:null,err:''};
 async function sync(){
- const data=await api('/bootstrap');S.report=data.report;S.communityOptions=data.account.role==='bi'?[]:(await api('/community-options')).communities;S.account=data.account;S.me=data.account.role==='peserta'?data.account.id:null;
+ const data=await api('/bootstrap');S.report=data.report;S.account=data.account;S.me=data.account.role==='peserta'?data.account.id:null;
  if(data.actionTypes){TILES.splice(0,TILES.length,...data.actionTypes.filter(t=>t.active!==false));for(const t of data.actionTypes)DAILY_POINTS[t.id]=t.points;}S.pointRules=data.pointRules;ARTICLE_POINTS=data.pointRules?.article??DEFAULT_ARTICLE_POINTS;
  if(data.locations)LOCS=data.locations;if(data.reportLocations)REPORT_LOCS=data.reportLocations;
  const presentation=new Map(users.map(u=>[u.id,{shown:u.shown,lastStg:u.lastStg}]));
@@ -157,7 +157,7 @@ function authScr(){const f=S.form;
  <label class="fld">Alamat email<input type="email" id="aEmail" autocomplete="email" required maxlength="254" placeholder="nama@email.com" value="${esc(f.email)}"></label>
  ${passwordField('Kata sandi',`autocomplete="${registration?'new-password':'current-password'}" required ${registration?'minlength="10" aria-describedby="passwordHint"':''} maxlength="128" value="${esc(f.password)}"`)}
  ${registration?'<p class="s" id="passwordHint" style="margin:0">Minimal 10 karakter. Setelah mendaftar, verifikasi akun melalui tautan di email Anda.</p>':''}
- ${registration?`<label class="fld">Kelurahan<select id="aLoc" required><option value="">Pilih kelurahan</option>${LOCS.map(l=>`<option ${f.loc===l?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
+
  ${f.err?`<div class="err" role="alert">${esc(f.err)}</div>`:''}
  </div><div class="dock"><button type="submit" class="btn y w" ${S.busy?'disabled':''}>${S.busy?'Mohon tunggu…':registration?'Daftar akun':'Masuk dengan email'}</button>${dashboardRole?'<p class="s">Akun dashboard diberikan oleh pengelola iLitterless.</p><a class="btn o w" href="/warga/">Masuk sebagai warga</a>':`<button type="button" class="btn link w" data-auth="${registration?'email':'reg'}" ${S.busy?'disabled':''}>${registration?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</button>`}${registration?'':`<div class="auth-secondary"><button type="button" class="btn link" data-auth="forgot">Lupa kata sandi?</button>${dashboardRole?'':'<button type="button" class="btn link" data-auth="verify">Kirim ulang verifikasi</button>'}</div>`}</div></form>`;
 }
@@ -193,7 +193,7 @@ home(){const u=U(S.me),p=pts(S.me),i=stg(p),nx=STG[i+1],sd=saldo(S.me),g=S.gain;
  <section class="card home-quiz" aria-labelledby="homeQuizTitle"><h3 id="homeQuizTitle">Kuis minggu ini</h3><p class="s">10 pertanyaan setiap Minggu. Jawaban hanya sekali; hingga 10 poin per minggu.</p><p>${S.quiz?.answered||0}/10 terjawab${S.quiz?.completed?' · Selesai':''}</p><button class="btn n" data-go="kuis">${S.quiz?.completed?'Lihat hasil kuis':'Buka kuis mingguan'}</button></section>
 
  <section class="sec home-feed"><h3>Kegiatan warga terbaru</h3>${activityFeed(S.feed||[])}</section><section class="sec"><h3>Artikel kegiatan warga</h3>${publicArticleFeed(S.publicArticles)}</section></div>`},
-profil(){return profileForm(U(S.me),S.profileRequired,S.communityOptions||[])},
+profil(){return profileForm(U(S.me),S.profileRequired)},
 kuis(){return quizScreen(S.quiz)},
 
 catat(){const c=S.c;
@@ -433,10 +433,9 @@ function netBar(){const ph=$('#phone');ph.classList.toggle('off',!!S.offline);$(
 async function setNet(off){S.offline=off;if(!off&&S.me){await flushQueue(S.me);await sync();}render();}
 const stopSpeak=()=>{try{speechSynthesis.cancel()}catch(x){}S.speaking=false};
 const speak=id=>{try{const ss=speechSynthesis;if(S.speaking){stopSpeak();return}const L=LES.find(l=>l.id===id),u=new SpeechSynthesisUtterance([L.t,...L.body].join('. '));u.lang='id-ID';u.rate=.95;u.onend=()=>{S.speaking=false;renderP()};ss.cancel();ss.speak(u);S.speaking=true}catch(e){toast('Suara belum tersedia di perangkat ini.')}};
-function updateProfileGroups(form){const groups=S.communityOptions||[],type=form.elements.originType.value,select=form.elements.communityId,selected=select.value;select.innerHTML=communityOptions(groups,type,selected);const empty=!matchingGroups(groups,type).length;select.disabled=empty;form.querySelector('[type=submit]').disabled=empty;form.querySelector('#profileGroupHint').textContent=profileGroupHint(groups,type);}
 document.addEventListener('click',async e=>{const profile=document.querySelector('.account-profile[open]');if(profile&&!profile.contains(e.target))profile.open=false;const t=e.target.closest('button,[data-bg]');if(!t)return;const d=t.dataset;
  try {
- if(d.refreshProfileGroups!==undefined){const form=t.closest('#profileForm');t.disabled=true;t.textContent='Memperbarui daftar…';try{const data=await api('/community-options');if(form.isConnected){S.communityOptions=data.communities;updateProfileGroups(form);}}catch(error){if(form.isConnected)form.querySelector('#profileGroupHint').textContent='Daftar belum dapat diperbarui. '+error.message;}finally{if(form.isConnected){t.disabled=false;t.textContent='Perbarui daftar kelompok';}}return;}
+
  if(d.togglePassword!==undefined){const input=$('#aPassword');if(!input)return;const visible=input.type==='password';input.type=visible?'text':'password';t.setAttribute('aria-pressed',String(visible));t.setAttribute('aria-label',visible?'Sembunyikan kata sandi':'Tampilkan kata sandi');t.innerHTML=passwordEye(visible);return;}
  if(d.ownArticleEdit){const a=S.articles.find(a=>a.id===d.ownArticleEdit);S.articleDraft={...a,editId:a.id,err:'',reason:''};renderP();top0();return;}
  if(d.accessTab==='management'){S.accessRequestId=(S.accessRequestId||0)+1;S.accessLoading=false;S.accessTab='management';history.pushState(null,'',location.pathname+'#management');renderManagementAdmin();return;}
@@ -605,7 +604,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('change',e=>{
  if(e.target.matches('[data-bank-question]')){const q=S.questionLibrary.find(q=>q.id===e.target.value);if(!q)return;const field=e.target.closest('fieldset');field.querySelector('[name=text]').value=q.text;field.querySelector('[name=explanation]').value=q.explanation;field.querySelectorAll('[name=option]').forEach(input=>input.closest('label').remove());const answer=field.querySelector('[name=answer]');answer.closest('label').insertAdjacentHTML('beforebegin',q.options.map((o,i)=>`<label>Pilihan ${i+1}<input name="option" required maxlength="250" value="${esc(o)}"></label>`).join(''));answer.innerHTML=q.options.map((o,i)=>`<option value="${i}" ${q.answer===i?'selected':''}>Pilihan ${i+1}</option>`).join('');return;}
- if(e.target.matches('#profileForm [name=originType]')){e.target.form.elements.communityId.value='';updateProfileGroups(e.target.form);return;}
+
  if(e.target.id==='communityType'){const form=e.target.form,local=e.target.value==='kelurahan';form.querySelector('[data-group-location]').hidden=!local;form.querySelector('[name=location]').disabled=!local;form.querySelector('[data-group-name]').hidden=local;form.querySelector('[name=name]').disabled=local;form.querySelector('[name=name]').required=!local;return;}
  if(e.target.id==='locationFile'){const file=e.target.files[0];if(!file)return;if(file.size>150000){toast('Berkas maksimal 150 KB.');return;}file.text().then(text=>{if(S.accessTab!=='locations')return;S.locationDraft=text;renderSuperadmin();}).catch(()=>toast('Berkas tidak dapat dibaca.'));return;}
  if(e.target.matches('[data-resident-filter]')){const key=e.target.dataset.residentFilter;S.residentFilters[key]=e.target.value;if(key==='type')S.residentFilters.origin='';if(key==='city')S.residentFilters.district='';renderA();return;}

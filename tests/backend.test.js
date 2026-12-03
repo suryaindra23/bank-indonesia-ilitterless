@@ -485,3 +485,15 @@ test('Super Admin creates missing profile origin groups with audit and citizen c
  const history=(await f.call('/manage/communities?history=true',undefined,root.cookie)).body.rows;assert.equal(history[0].operation,'create');assert.equal(history[0].reason,payload.reason);
  assert.equal((await f.call('/profile',{name:'Warga Pengujian',originType:'instansi',communityId:group.id,whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'},resident.cookie)).status,200);
 });
+
+test('registration omits locality and residents enter origin names under the new categories',async t=>{
+ const f=await fixture(t);const registered=await f.call('/auth/register',{name:'Warga Tanpa Kelurahan',email:'tanpa-kelurahan@example.test',password:secret});assert.equal(registered.status,201);const account=await f.db.prepare('SELECT loc FROM accounts WHERE email=?').get('tanpa-kelurahan@example.test');assert.equal(account.loc,'');
+ const resident=await f.resident();
+ for(const type of ['komunitas','himpunan','pendidikan','event','instansi','masyarakat','lainnya']){
+  const payload={name:'Warga Pengujian',originType:type,originName:'Asal Baru '+type,whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'};
+  assert.equal((await f.call('/profile',payload,resident.cookie)).status,200);
+  const first=(await f.call('/bootstrap',undefined,resident.cookie)).body.users[0];assert.equal(first.profile.originType,type);assert.equal(first.profile.originName,payload.originName);
+  assert.equal((await f.call('/profile',{...payload,originName:'  '+payload.originName.toUpperCase()+'  '},resident.cookie)).status,200);assert.equal((await f.call('/bootstrap',undefined,resident.cookie)).body.users[0].communityId,first.communityId);
+ }
+ assert.equal((await f.call('/profile',{name:'Warga Pengujian',originType:'lainnya',originName:'',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'},resident.cookie)).status,400);
+});

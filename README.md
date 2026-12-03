@@ -17,7 +17,7 @@ Konfigurasi SMTP aktual berada di `.env`, diabaikan Git. Gunakan `.env.example` 
 
 ## Akun dan akses
 
-Warga mendaftar dengan nama, kelurahan, email, dan kata sandi minimal 10 karakter. Server mengirim tautan verifikasi sekali pakai, berlaku 15 menit. Buka tautan untuk mengaktifkan akun. Login berikutnya menggunakan email dan kata sandi. Pemulihan kata sandi tersedia lewat email; mengganti kata sandi mencabut seluruh sesi lama.
+Warga mendaftar dengan nama, email, dan kata sandi minimal 10 karakter; kelurahan tidak diminta pada formulir pendaftaran. Server mengirim tautan verifikasi sekali pakai, berlaku 15 menit. Buka tautan untuk mengaktifkan akun. Login berikutnya menggunakan email dan kata sandi. Pemulihan kata sandi tersedia lewat email; mengganti kata sandi mencabut seluruh sesi lama.
 
 Tidak ada akun petugas/BI atau kata sandi bawaan. Buat akun internal dari terminal server:
 
@@ -234,7 +234,7 @@ Modul PDF sekarang dibaca langsung di dialog Belajar, dengan navigasi halaman, l
 
 Kelola belajar: petugas membuka Petugas → Kelola belajar untuk Arsipkan/Terbitkan kembali; Super Admin membuka tab Kelola belajar untuk Hapus permanen. Alasan wajib diisi; hapus permanen memerlukan ketik HAPUS. Materi arsip hilang dari daftar warga, tidak dapat dibuka lewat endpoint berkas, dan tidak dapat ditandai selesai. Riwayat selesai serta poin yang sudah diberikan tetap tersimpan pada arsip maupun penghapusan. Progres Belajar hanya menghitung modul yang masih tersedia. Berkas bersama dipertahankan sampai materi terakhir yang memakainya dihapus; kegagalan pembersihan dicatat di Riwayat materi dan dapat dicoba ulang oleh Super Admin. Pencarian/filter/paginasi tersedia. Fitur ini memakai state dan audit yang sudah ada, tanpa tabel migrasi baru.
 
-Komunitas dikelola melalui Petugas → Kelola komunitas. Petugas menambah kelompok dengan kategori Kelurahan, Komunitas, Instansi, Event, atau Lainnya. Kelompok kelurahan memakai nama kelurahan aktif dari master Super Admin. Pada profil, warga memilih kategori terlebih dahulu lalu kelompok yang sudah didaftarkan; nama baru tidak dibuat otomatis dari input warga. Untuk kelompok yang belum tersedia, warga menghubungi petugas.
+Petugas dan Super Admin tetap dapat mengelola catatan asal internal. Pada profil warga, pilih kategori Asal kemudian ketik Nama asal langsung. Nama baru dicatat otomatis dan nama yang sama pada kategori yang sama menggunakan ID yang sudah ada. Kelurahan hanya dipertahankan untuk data historis dan pengelolaan internal, bukan pilihan Asal atau isian pendaftaran warga.
 
 Setiap baris peringkat komunitas memiliki Lihat anggota. Warga dan petugas dapat mencari nama serta membuka halaman anggota (20 per halaman). Sesuai persetujuan pengguna, daftar ini menampilkan nama dan poin; email, WhatsApp dan ID akun tidak disertakan. Akses Bank Indonesia ditolak untuk direktori nama anggota. Keanggotaan memakai ID kelompok stabil, termasuk ketika nama sama pada kategori berbeda.
 
@@ -275,8 +275,8 @@ Pemeriksaan origin menerima `APP_ORIGIN` (dengan atau tanpa garis miring di akhi
 
 Produksi Vercel memilih koneksi Supabase Integration `POSTGRES_URL` melalui `DATABASE_CONNECTION_ENV=POSTGRES_URL` pada `vercel.json`. Ini menghindari `DATABASE_URL` lama yang keliru berisi URL HTTPS. Nilai koneksi tetap menjadi secret di Vercel; kode hanya menyebut nama variabelnya. Lokal tetap menggunakan `DATABASE_URL` atau SQLite. Koneksi eksplisit wajib memakai protokol `postgres:`/`postgresql:`; nilai HTTPS ditolak segera tanpa menunggu timeout. Bila menjalankan setup/migrasi manual terhadap produksi, gunakan sumber koneksi yang sama. `APP_ORIGIN` produksi telah diperbarui ke https://cobilitterlessindonesia.vercel.app.
 
-## Kelompok asal belum tersedia saat melengkapi profil
+## Asal warga saat melengkapi profil
 
-Jika jenis Asal (misalnya Instansi, Event, atau Lainnya) belum memiliki kelompok, pilihan menampilkan alasan dan penyimpanan profil dinonaktifkan sampai kelompok tersedia. Warga meminta petugas atau Super Admin mendaftarkan nama yang benar, kemudian menekan **Perbarui daftar kelompok** tanpa kehilangan isian profil yang sudah diketik.
+Pilihan Asal warga: Komunitas/NGO, Himpunan, Lembaga Pendidikan (SD, SMP, SMA, Perguruan Tinggi), Event, Instansi, Kelompok Masyarakat, serta Lainnya/isi sendiri. Kelurahan tidak lagi ada pada pilihan ini. Warga mengisi **Nama asal** sebagai teks; tidak ada dropdown Pilih kelompok asal maupun tombol perbarui kelompok. Pengelola tidak perlu membuat kelompok terlebih dahulu.
 
-Super Admin: buka **Pengelolaan data → Bagian: Komunitas dan kelompok → Tampilkan → Tambah data**, isi nama, kategori dan alasan, lalu **Simpan perubahan**. Petugas juga dapat memakai **Kelola komunitas**. Nama duplikat dalam kategori yang sama ditolak; kategori Kelurahan tetap harus memakai master kelurahan aktif. Penambahan tercatat pada riwayat pengelolaan dan riwayat kelompok. Warga memilih kelompok yang telah didaftarkan, bukan membuat kelompok sendiri.
+Server mencocokkan nama dan kategori yang sama tanpa membedakan huruf besar/kecil dan spasi berlebih, atau membuat catatan asal baru secara transaksional. ID keanggotaan tetap dipakai secara internal untuk peringkat dan riwayat; poin serta snapshot aktivitas lama dipertahankan. Kategori Kelurahan lama dan ID kelompok lama tetap dikenali untuk kompatibilitas data, tetapi tidak ditawarkan pada profil baru. Formulir pendaftaran hanya meminta nama, email dan kata sandi; data kelurahan historis tidak dihapus.

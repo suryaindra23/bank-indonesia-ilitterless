@@ -133,10 +133,10 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
   app.get('/api/auth/me', (req, res) => res.json({ account: publicAccount(req.account) }));
   app.post('/api/auth/register', authLimit, async (req, res) => {
     const email = emailOf(req.body.email),password = req.body.password,name = text(req.body.name, 60),loc = text(req.body.loc);
-    if (!emailValid(email) || typeof password !== 'string' || password.length < 10 || password.length > 128 || name.length < 2 || !locationNames(await read(),true).includes(loc)) fail(400, 'Isi nama, email valid, kelurahan aktif, dan kata sandi 10–128 karakter.');
+    if (!emailValid(email) || typeof password !== 'string' || password.length < 10 || password.length > 128 || name.length < 2 || (loc&&!locationNames(await read(),true).includes(loc))) fail(400, 'Isi nama, email valid, dan kata sandi 10–128 karakter.');
     const hash = await passwordHash(password),id = randomUUID();
     await transaction(id, 'register', async (state) => {
-      if(!locationNames(state,true).includes(loc))fail(409,'Kelurahan tidak lagi aktif. Pilih kelurahan lain.');
+      if(loc&&!locationNames(state,true).includes(loc))fail(409,'Kelurahan tidak lagi aktif. Pilih kelurahan lain.');
       if (await db.prepare('SELECT id FROM accounts WHERE email=?').get(email)) fail(409, 'Email sudah terdaftar. Silakan masuk.');
       await db.prepare('INSERT INTO accounts VALUES(?,?,?,?,?,?)').run(id, email, name, loc, 'peserta', hash);
       state.users.push({ id, email, name, loc, phone: '', reg: week(), bibu: 'BIBU-' + randomBytes(6).toString('hex').toUpperCase(), ls: [], prev: 0, spent: 0, vouchers: [], notes: [], wa: [], shown: null, lastStg: null });
@@ -209,9 +209,9 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
   });
   function notify(state, uid, message) {const user = state.users.find((u) => u.id === uid);user.notes.unshift(message);user.notes = user.notes.slice(0, 100);}
   app.post('/api/residents', requireRole('admin'), async (req, res) => {
-    const name = text(req.body.name, 60),loc = text(req.body.loc);if (name.length < 2 || !locationNames(await read(),true).includes(loc)) fail(400, 'Isi nama dan kelurahan aktif warga.');
+    const name = text(req.body.name, 60),loc = text(req.body.loc);if (name.length < 2 || (loc&&!locationNames(await read(),true).includes(loc))) fail(400, 'Isi nama dan kelurahan aktif warga.');
     const user = { id: randomUUID(), email: '', name, loc, phone: '', reg: week(), bibu: 'BIBU-' + randomBytes(6).toString('hex').toUpperCase(), ls: [], prev: 0, spent: 0, vouchers: [], notes: [], wa: [], shown: null, lastStg: null };
-    await transaction(req.account.id, 'resident.create', (state) => {if(!locationNames(state,true).includes(loc))fail(409,'Kelurahan tidak lagi aktif.');state.users.push(user);});res.status(201).json({ user });
+    await transaction(req.account.id, 'resident.create', (state) => {if(loc&&!locationNames(state,true).includes(loc))fail(409,'Kelurahan tidak lagi aktif.');state.users.push(user);});res.status(201).json({ user });
   });
   async function savePhoto(value, required, account) {
     if (!value) {if (required) fail(400, 'Tambahkan foto bukti.');return '';}

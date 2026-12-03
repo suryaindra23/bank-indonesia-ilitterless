@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {locationNames} from '../shared/locations.js';
 import {points} from '../shared/catalog.js';
 import {freezeOrigins} from '../shared/history.js';
-export const communityTypes={kelurahan:'Kelurahan',komunitas:'Komunitas',instansi:'Instansi',event:'Event',lainnya:'Lainnya'};
+import {LEGACY_ORIGIN_LABELS} from '../shared/origins.js';
+export const communityTypes=LEGACY_ORIGIN_LABELS;
 const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
 export async function initializeCommunities({read,transaction}){if(Array.isArray((await read()).communities))return;await transaction('system','communities.initialize',state=>{
  if(state.communities)return;state.communities=[];const group=(type,name)=>{let row=state.communities.find(row=>row.type===type&&row.name.toLowerCase()===name.toLowerCase());if(!row){row={id:randomUUID(),type,name};state.communities.push(row);}return row;};

@@ -1,5 +1,6 @@
 import {escapeHTML as e} from './participation-ui.js';
-export const originLabels={kelurahan:'Kelurahan',komunitas:'Komunitas',instansi:'Instansi',event:'Event',lainnya:'Lainnya',unknown:'Belum diisi'};
+import {LEGACY_ORIGIN_LABELS} from '../shared/origins.js';
+export const originLabels={...LEGACY_ORIGIN_LABELS,unknown:'Belum diisi'};
 export const emptyResidentFilters=()=>({q:'',type:'',origin:'',city:'',district:'',loc:''});
 const typeOf=user=>user.profile?.originType||'unknown';
 const normal=value=>String(value||'').trim().toLocaleLowerCase('id-ID');
