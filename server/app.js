@@ -43,7 +43,7 @@ async function passwordMatches(password, encoded) {
   return timingSafeEqual(hash, Buffer.from(hex, 'hex'));
 }
 
-export async function createApp({ dataDir = path.resolve('data'), dbPath, limit = 30, mailer, database, objectStore, now=()=>new Date() } = {}) {
+export async function createApp({ dataDir = path.resolve('data'), dbPath, mailer, database, objectStore, now=()=>new Date() } = {}) {
   dataDir = path.resolve(process.env.VERCEL?'/tmp/bibubebo':dataDir);
   if((process.env.VERCEL||process.env.DATABASE_URL)&&!objectStore&&!process.env.SUPABASE_URL)throw Error('SUPABASE_URL dan service role wajib; penyimpanan lokal tidak digunakan di cloud.');
   if(process.env.VERCEL&&!/^https:\/\//.test(process.env.APP_ORIGIN||''))throw Error('APP_ORIGIN wajib berupa alamat HTTPS aplikasi.');
@@ -117,7 +117,7 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
     await db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token), uid, Date.now() + 7 * 86400000);
     res.cookie('bibu_session', token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 7 * 86400000, path: '/' });
   };
-  const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' } });
+
   async function sendToken(account, purpose) {
     const previous = await db.prepare('SELECT created FROM email_tokens WHERE uid=? AND purpose=? ORDER BY created DESC LIMIT 1').get(account.id, purpose);
     if (previous && Date.now() - previous.created < 60000) return;
@@ -131,7 +131,7 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
   }
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/auth/me', (req, res) => res.json({ account: publicAccount(req.account) }));
-  app.post('/api/auth/register', authLimit, async (req, res) => {
+  app.post('/api/auth/register', async (req, res) => {
     const email = emailOf(req.body.email),password = req.body.password,name = text(req.body.name, 60),loc = text(req.body.loc);
     if (!emailValid(email) || typeof password !== 'string' || password.length < 10 || password.length > 128 || name.length < 2 || (loc&&!locationNames(await read(),true).includes(loc))) fail(400, 'Isi nama, email valid, dan kata sandi 10–128 karakter.');
     const hash = await passwordHash(password),id = randomUUID();
@@ -145,7 +145,7 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
     res.status(201).json({ needsVerification: true, email });
   });
   const dummySalt = '00'.repeat(16),dummyHash = `${dummySalt}:${'00'.repeat(64)}`;
-  app.post('/api/auth/login', authLimit, async (req, res) => {
+  app.post('/api/auth/login', async (req, res) => {
     const email = emailOf(req.body.email),password = req.body.password;
     if (!emailValid(email) || typeof password !== 'string' || password.length > 128) fail(400, 'Isi email dan kata sandi.');
     const account = await db.prepare('SELECT * FROM accounts WHERE email=?').get(email);
@@ -155,23 +155,23 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, limit 
     await session(req, res, account.id);res.json({ account: publicAccount({ ...account, roles: await rolesFor(account) }) });
   });
   app.post('/api/auth/logout', async (req, res) => {await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(digest(tokenOf(req)));res.clearCookie('bibu_session', { path: '/' });res.json({ ok: true });});
-  app.post('/api/auth/resend', authLimit, async (req, res) => {
+  app.post('/api/auth/resend', async (req, res) => {
     const email = emailOf(req.body.email);if (!emailValid(email)) fail(400, 'Isi email valid.');
     const account = await db.prepare('SELECT * FROM accounts WHERE email=?').get(email);
     if (account && !(await db.prepare('SELECT uid FROM verified_accounts WHERE uid=?').get(account.id))) await sendToken(account, 'verify');
     res.json({ message: 'Jika akun belum diverifikasi, tautan verifikasi dikirim ke email Anda.' });
   });
-  app.post('/api/auth/verify', authLimit, async (req, res) => {
+  app.post('/api/auth/verify', async (req, res) => {
     const token = text(req.body.token, 128);const record = await db.prepare('SELECT * FROM email_tokens WHERE token_hash=? AND purpose=? AND expires>?').get(digest(token), 'verify', Date.now());
     if (!record) fail(400, 'Tautan verifikasi tidak valid atau kedaluwarsa. Minta tautan baru.');
     await transaction(record.uid, 'email.verify', async () => {if(!(await db.prepare('SELECT uid FROM email_tokens WHERE token_hash=? AND expires>?').get(digest(token),Date.now())))fail(400,'Tautan sudah digunakan atau kedaluwarsa.');await db.prepare('INSERT OR IGNORE INTO verified_accounts VALUES(?)').run(record.uid);await db.prepare('DELETE FROM email_tokens WHERE uid=? AND purpose=?').run(record.uid, 'verify');});
     await session(req, res, record.uid);res.json({ account: publicAccount(await db.prepare('SELECT * FROM accounts WHERE id=?').get(record.uid)) });
   });
-  app.post('/api/auth/forgot', authLimit, async (req, res) => {
+  app.post('/api/auth/forgot', async (req, res) => {
     const email = emailOf(req.body.email);if (!emailValid(email)) fail(400, 'Isi email valid.');const account = await db.prepare('SELECT * FROM accounts WHERE email=?').get(email);
     if (account) await sendToken(account, 'reset');res.json({ message: 'Jika email terdaftar, tautan pemulihan sudah dikirim. Periksa kotak masuk dan folder spam.' });
   });
-  app.post('/api/auth/reset', authLimit, async (req, res) => {
+  app.post('/api/auth/reset', async (req, res) => {
     const token = text(req.body.token, 128),password = req.body.password;
     if (typeof password !== 'string' || password.length < 10 || password.length > 128) fail(400, 'Kata sandi harus 10–128 karakter.');
     const record = await db.prepare('SELECT * FROM email_tokens WHERE token_hash=? AND purpose=? AND expires>?').get(digest(token), 'reset', Date.now());

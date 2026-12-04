@@ -14,7 +14,7 @@ async function fixture(t,options={}) {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'bibu-test-'));
   const pg=process.env.TEST_POSTGRES?new PGlite():null;
   const database=pg?await openDatabase({postgresClient:pg}):undefined;
-  const messages = [],mailer = { send: async (message) => messages.push(message) };const core = await createApp({ dataDir, limit: 1000, mailer, database,...options });const initial=await core.read();for(const [type,name] of [['komunitas','Tlogomas'],['instansi','SMA Pengujian']])initial.communities.push({id:randomUUID(),type,name});await core.write(initial);const server = core.app.listen(0, '127.0.0.1');await new Promise((r) => server.once('listening', r));const base = 'http://127.0.0.1:' + server.address().port;
+  const messages = [],mailer = { send: async (message) => messages.push(message) };const core = await createApp({ dataDir, mailer, database,...options });const initial=await core.read();for(const [type,name] of [['komunitas','Tlogomas'],['instansi','SMA Pengujian']])initial.communities.push({id:randomUUID(),type,name});await core.write(initial);const server = core.app.listen(0, '127.0.0.1');await new Promise((r) => server.once('listening', r));const base = 'http://127.0.0.1:' + server.address().port;
   t.after(async () => {await new Promise((r) => server.close(r));await core.db.close();if(pg)await pg.close();rmSync(dataDir, { recursive: true, force: true });});
   async function call(url, body, cookie = '', headers = {}) {const res = await fetch(base + '/api' + url, { method: body === undefined ? 'GET' : 'POST', headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), Cookie: cookie, ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });return { status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0], body: res.headers.get('content-type')?.includes('application/json') ? await res.json() : await res.text(), headers: res.headers };}
   async function resident(email = 'warga@example.test',complete=true) {const result = await call('/auth/register', { email, password: secret, name: 'Warga Pengujian', loc: 'Tlogomas' });assert.equal(result.status, 201);assert.equal(result.body.needsVerification, true);assert.equal(result.cookie, undefined);const token = new URL(messages.at(-1).text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');const verified = await call('/auth/verify', { token });assert.equal(verified.status, 200);if(complete)assert.equal((await call('/profile',{name:'Warga Pengujian',originType:'komunitas',originName:'Tlogomas',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'},verified.cookie)).status,200);return { ...verified, status: 201 };}
@@ -509,4 +509,17 @@ test('Other origin requires custom text and stores it while ordinary categories 
  const f=await fixture(t),r=await f.resident(),body={name:'Warga Pengujian',originType:'lainnya',whatsapp:'081234567890',district:'Lowokwaru',city:'Kota Malang'};
  for(const originName of [undefined,'','x','x'.repeat(121),'<asal>'])assert.equal((await f.call('/profile',{...body,...(originName===undefined?{}:{originName})},r.cookie)).status,400);
  assert.equal((await f.call('/profile',{...body,originName:'Relawan Mandiri'},r.cookie)).status,200);const saved=(await f.call('/bootstrap',undefined,r.cookie)).body.users[0];assert.equal(saved.profile.originType,'lainnya');assert.equal(saved.profile.originName,'Relawan Mandiri');assert.equal((await f.call('/profile',{...body,originType:'instansi'},r.cookie)).status,200);
+});
+
+test('ten residents on one network register, verify and log in without a shared attempt cap',async t=>{
+ const f=await fixture(t);
+ for(let i=0;i<10;i++)assert.equal((await f.call('/auth/login',{})).status,400);
+ const registered=await Promise.all(Array.from({length:10},(_,i)=>f.call('/auth/register',{name:'Warga Bersama '+i,email:'bersama-'+i+'@example.test',password:secret})));
+ for(const result of registered)assert.equal(result.status,201);
+ for(let i=0;i<10;i++){
+  const email='bersama-'+i+'@example.test',mail=f.messages.find(message=>message.to===email),token=new URL(mail.text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');
+  assert.equal((await f.call('/auth/verify',{token})).status,200);
+  const login=await f.call('/auth/login',{email,password:secret});assert.equal(login.status,200);assert.ok(login.cookie);assert.equal(login.headers.get('ratelimit'),null);
+ }
+ assert.equal((await f.call('/auth/login',{})).status,400);
 });

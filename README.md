@@ -57,7 +57,7 @@ Express melayani `dist/` dan API pada origin yang sama. Untuk akses publik, atur
 
 ## API
 
-Semua endpoint menggunakan JSON; autentikasi memakai cookie HttpOnly, SameSite=Lax, berlaku tujuh hari. Permintaan mutasi memeriksa Origin. Endpoint autentikasi memiliki pembatasan percobaan.
+Semua endpoint menggunakan JSON; autentikasi memakai cookie HttpOnly, SameSite=Lax, berlaku tujuh hari. Permintaan mutasi memeriksa Origin. Endpoint autentikasi tidak memakai pembatasan percobaan bersama per IP agar pendaftaran, verifikasi, dan login beberapa warga pada jaringan yang sama tidak saling menghabiskan kuota.
 
 | Endpoint | Akses / fungsi |
 | --- | --- |
@@ -168,7 +168,7 @@ Deploy Vercel:
 - Data, `.env`, dan database lokal dikecualikan lewat `.vercelignore`. Deployment menolak fallback SQLite.
 - Jalankan `npm test`, `npm run test:postgres`, `npm run test:e2e`, `npm run build`. Tes PostgreSQL menggunakan PGlite terisolasi; tes browser memakai SQLite terpisah, bukan Supabase produksi. Pemeriksaan koneksi/API/Storage Supabase dilakukan terpisah tanpa mengirim email.
 
-Pembatasan percobaan login bawaan masih berbasis memori per instance. Untuk deployment banyak instance, pasang rate limiting bersama atau aturan firewall Vercel sebelum membuka trafik besar.
+Batas bersama 30 permintaan autentikasi per IP/15 menit telah dihapus untuk penggunaan bersama. Jeda pengiriman ulang token email pada akun yang sama tetap satu menit. Pembatasan khusus perubahan pengelolaan/admin tetap terpisah.
 
 Pilihan **Akses akun Anda** hanya berada di halaman Super Admin. Halaman Warga, Petugas dan BI tidak menampilkan pilihan pindah role. Hak akses tetap diperiksa backend, termasuk saat alamat internal dibuka langsung.
 
