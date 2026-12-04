@@ -1,7 +1,7 @@
 import {randomUUID,randomBytes} from 'node:crypto';
 export const ACCESS_ROLES=['peserta','admin','bi','superadmin'];
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
-export function mountAccess(app,{db,read,write,rolesFor,requireRole,limitAccess}){
+export function mountAccess(app,{db,read,write,rolesFor,requireRole}){
  const contextual=(req,_res,next)=>{if(req.account?.role!=='superadmin')return next(Object.assign(new Error('Buka halaman Super Admin untuk mengelola akses.'),{status:403}));next();};
  const safe=async account=>({...account,roles:await rolesFor(account),emailVerified:!!(await db.prepare('SELECT uid FROM verified_accounts WHERE uid=?').get(account.id))});
  app.get('/api/super-admin/users',requireRole('superadmin'),contextual,async(req,res)=>{
@@ -11,7 +11,7 @@ export function mountAccess(app,{db,read,write,rolesFor,requireRole,limitAccess}
   const accounts=await db.prepare('SELECT a.id,a.name,a.email,a.role FROM accounts a'+where+' ORDER BY LOWER(a.name),a.id LIMIT ? OFFSET ?').all(...params,size,(page-1)*size);
   res.json({users:await Promise.all(accounts.map(safe)),page,total:count,pages:Math.max(1,Math.ceil(count/size))});
  });
- app.post('/api/super-admin/users/:id/roles',requireRole('superadmin'),contextual,limitAccess,async(req,res)=>{
+ app.post('/api/super-admin/users/:id/roles',requireRole('superadmin'),contextual,async(req,res)=>{
   const roles=req.body.roles;if(!Array.isArray(roles)||!roles.length||roles.length>4||new Set(roles).size!==roles.length||roles.some(role=>!ACCESS_ROLES.includes(role)))fail(400,'Pilih minimal satu role yang valid.');
   const result=await db.transaction(async()=>{
    const state=await read();

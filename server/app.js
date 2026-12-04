@@ -1,6 +1,5 @@
 import express from 'express';
 import {allowedRequestOrigin} from './origins.js';
-import { rateLimit } from 'express-rate-limit';
 import { openDatabase } from './database.js';
 import { createObjectStore } from './storage.js';
 import {mountUploads} from './uploads.js';
@@ -119,8 +118,6 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, mailer
   };
 
   async function sendToken(account, purpose) {
-    const previous = await db.prepare('SELECT created FROM email_tokens WHERE uid=? AND purpose=? ORDER BY created DESC LIMIT 1').get(account.id, purpose);
-    if (previous && Date.now() - previous.created < 60000) return;
     const token = randomBytes(32).toString('hex');
     await db.prepare('DELETE FROM email_tokens WHERE uid=? AND purpose=?').run(account.id, purpose);
     await db.prepare('INSERT INTO email_tokens VALUES(?,?,?,?,?)').run(digest(token), account.id, purpose, Date.now() + 15 * 60000, Date.now());
@@ -198,8 +195,8 @@ export async function createApp({ dataDir = path.resolve('data'), dbPath, mailer
   app.get('/api/communities', requireRole(), async (_req, res) => res.json({ communities: communityStandings(await read()) }));
   mountParticipation(app,{read,transaction,db,requireRole,storage,now});
   mountCommunities(app,{db,read,transaction,requireRole,rolesFor});
-  mountAccess(app,{db,read,write,rolesFor,requireRole,limitAccess:rateLimit({windowMs:15*60*1000,limit:100,standardHeaders:'draft-8',legacyHeaders:false,message:{error:'Terlalu banyak perubahan akses. Coba lagi nanti.'}})});
-  mountAdminManagement(app,{db,read,write,transaction,rolesFor,requireRole,sendToken,limitAccess:rateLimit({windowMs:15*60*1000,limit:100,standardHeaders:'draft-8',legacyHeaders:false,message:{error:'Terlalu banyak perubahan. Coba lagi nanti.'}})});
+  mountAccess(app,{db,read,write,rolesFor,requireRole});
+  mountAdminManagement(app,{db,read,write,transaction,rolesFor,requireRole,sendToken});
   app.use('/api',async(req,res,next)=>{
     if(req.method==='POST'&&req.account?.role==='peserta'&&!profileComplete((await read()).users.find(user=>user.id===req.account.id)))return res.status(403).json({error:'Lengkapi profil dahulu sebelum menggunakan aplikasi.',profileRequired:true});next();
   });

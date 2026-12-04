@@ -13,7 +13,7 @@ export function mountUploads(app,{storage,read,transaction,requireRole}){
   if(!format||!Number.isInteger(size)||size<12||size>max)fail(400,'Format atau ukuran berkas tidak valid.');
   const id=randomUUID(),filename=id+(ext==='.jpg'?'.jpeg':ext),key=(purpose==='photo'?'photos/':'materials/')+filename;
   const pending={id,uid:req.account.id,purpose,key,filename,name:path.basename(name).replace(/[\r\n]/g,'').slice(0,160),kind:format[0],mime:format[1],size,expires:Date.now()+2*60*60*1000};
-  await transaction(req.account.id,'upload.sign',state=>{state.uploads??=[];state.uploads=state.uploads.filter(upload=>upload.expires>Date.now()||upload.completed);if(state.uploads.filter(upload=>upload.uid===req.account.id&&!upload.completed).length>=20)fail(429,'Terlalu banyak unggahan belum selesai. Coba lagi nanti.');state.uploads.push(pending);});
+  await transaction(req.account.id,'upload.sign',state=>{state.uploads??=[];state.uploads=state.uploads.filter(upload=>upload.expires>Date.now()||upload.completed);state.uploads.push(pending);});
   res.json({direct:true,id,signedUrl:await storage.signUpload(key),mime:pending.mime});
  });
  app.post('/api/uploads/:id/complete',requireRole('peserta','admin','superadmin'),async(req,res)=>{

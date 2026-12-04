@@ -168,7 +168,7 @@ Deploy Vercel:
 - Data, `.env`, dan database lokal dikecualikan lewat `.vercelignore`. Deployment menolak fallback SQLite.
 - Jalankan `npm test`, `npm run test:postgres`, `npm run test:e2e`, `npm run build`. Tes PostgreSQL menggunakan PGlite terisolasi; tes browser memakai SQLite terpisah, bukan Supabase produksi. Pemeriksaan koneksi/API/Storage Supabase dilakukan terpisah tanpa mengirim email.
 
-Batas bersama 30 permintaan autentikasi per IP/15 menit telah dihapus untuk penggunaan bersama. Jeda pengiriman ulang token email pada akun yang sama tetap satu menit. Pembatasan khusus perubahan pengelolaan/admin tetap terpisah.
+Batas bersama 30 permintaan autentikasi per IP/15 menit telah dihapus untuk penggunaan bersama. Batas frekuensi pengelolaan/admin, jeda kirim ulang token email satu menit, dan batas jumlah unggahan tertunda per akun juga telah dihapus. Kapasitas aktual mengikuti layanan hosting, database, Storage dan SMTP.
 
 Pilihan **Akses akun Anda** hanya berada di halaman Super Admin. Halaman Warga, Petugas dan BI tidak menampilkan pilihan pindah role. Hak akses tetap diperiksa backend, termasuk saat alamat internal dibuka langsung.
 
@@ -224,7 +224,7 @@ Hanya konteks Super Admin dapat menghapus permanen, dengan alasan dan konfirmasi
 
 Super Admin → Kelurahan mengelola daftar pendaftaran secara dinamis. Tambah satu nama atau impor CSV/TXT satu kolom (judul opsional Kelurahan), maksimal 1.000 baris/150 KB. Pratinjau menunjukkan nama baru dan duplikat; validasi gagal membatalkan seluruh impor. Nama duplikat tidak membedakan huruf besar/kecil. Kelurahan dapat dinonaktifkan tanpa mengubah warga/riwayat yang sudah ada; minimal satu harus aktif. Daftar tersedia dengan pencarian dan 20 baris per halaman. Laporan tetap mencakup kelurahan nonaktif.
 
-Super Admin → Pengguna & role menyediakan Reset password (tautan email sekali pakai 15 menit, pengiriman ulang minimal satu menit) dan Hapus akun (alasan + ketik HAPUS). Password tidak ditampilkan ke admin. Penghapusan mencabut seluruh sesi/login, menghapus grant dan token, serta menyamarkan nama/email/WhatsApp/asal profil. Akun sendiri dan Super Admin terakhir dilindungi. Profil yang dihapus tidak muncul dalam database warga/pencatatan baru; riwayat kegiatan, foto, artikel, setoran, voucher dan audit tetap disimpan, sehingga angka historis dapat tetap dihitung. Ini bukan penghapusan seluruh bukti historis. Semua tindakan tersedia di Riwayat pengelolaan.
+Super Admin → Pengguna & role menyediakan Reset password (tautan email sekali pakai 15 menit, tanpa jeda kirim ulang buatan aplikasi) dan Hapus akun (alasan + ketik HAPUS). Password tidak ditampilkan ke admin. Penghapusan mencabut seluruh sesi/login, menghapus grant dan token, serta menyamarkan nama/email/WhatsApp/asal profil. Akun sendiri dan Super Admin terakhir dilindungi. Profil yang dihapus tidak muncul dalam database warga/pencatatan baru; riwayat kegiatan, foto, artikel, setoran, voucher dan audit tetap disimpan, sehingga angka historis dapat tetap dihitung. Ini bukan penghapusan seluruh bukti historis. Semua tindakan tersedia di Riwayat pengelolaan.
 
 Database warga petugas: buka Lihat profil pada kolom Nama untuk nama, email, WhatsApp, jenis/nama asal, kelurahan, kecamatan, kota/kabupaten, dan status kelengkapan. Pencarian juga menerima email/WhatsApp; Bank Indonesia tetap tidak menerima detail kontak profil.
 

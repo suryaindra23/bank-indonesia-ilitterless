@@ -297,8 +297,8 @@ test('Super Admin sends a one-use password reset without exposing password or to
  const f=await fixture(t),root=await f.staff('superadmin'),resident=await f.resident(),uid=resident.body.account.id,admin=await f.staff('admin');
  assert.equal((await f.call('/super-admin/users/'+uid+'/reset-password',{},admin.cookie)).status,403);
  const reset=await f.call('/super-admin/users/'+uid+'/reset-password',{},root.cookie);assert.equal(reset.status,200);assert.ok(!JSON.stringify(reset.body).includes('token='));
- const mail=f.messages.at(-1),token=new URL(mail.text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');assert.equal(mail.to,'warga@example.test');
- const count=f.messages.length;await f.call('/super-admin/users/'+uid+'/reset-password',{},root.cookie);assert.equal(f.messages.length,count);
+ const mail=f.messages.at(-1);let token=new URL(mail.text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');assert.equal(mail.to,'warga@example.test');
+ const count=f.messages.length;await f.call('/super-admin/users/'+uid+'/reset-password',{},root.cookie);assert.equal(f.messages.length,count+1);assert.equal((await f.call('/auth/reset',{token,password:'Unused-Password-123!'})).status,400);token=new URL(f.messages.at(-1).text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');
  assert.equal((await f.call('/auth/reset',{token,password:'Changed-Password-123!'})).status,200);assert.equal((await f.call('/bootstrap',undefined,resident.cookie)).status,401);
  assert.equal((await f.call('/auth/reset',{token,password:'Changed-Password-123!'})).status,400);
  assert.equal((await f.call('/auth/login',{email:'warga@example.test',password:secret})).status,401);assert.equal((await f.call('/auth/login',{email:'warga@example.test',password:'Changed-Password-123!'})).status,200);
@@ -522,4 +522,16 @@ test('ten residents on one network register, verify and log in without a shared 
   const login=await f.call('/auth/login',{email,password:secret});assert.equal(login.status,200);assert.ok(login.cookie);assert.equal(login.headers.get('ratelimit'),null);
  }
  assert.equal((await f.call('/auth/login',{})).status,400);
+});
+
+test('admin operations and pending uploads have no application request-count caps',async t=>{
+ const objectStore={remote:true,async signUpload(key){return 'https://storage.example.test/'+key;}};
+ const f=await fixture(t,{objectStore}),root=await f.staff('superadmin'),resident=await f.resident(),uid=resident.body.account.id;
+ for(let i=0;i<110;i++){
+  const role=await f.call('/super-admin/users/'+uid+'/roles',{roles:[]},root.cookie);assert.equal(role.status,400);assert.equal(role.headers.get('ratelimit'),null);
+  const location=await f.call('/super-admin/locations/status',{},root.cookie);assert.equal(location.status,400);assert.equal(location.headers.get('ratelimit'),null);
+ }
+ const uploads=await Promise.all(Array.from({length:25},()=>f.call('/uploads/sign',{purpose:'photo',name:'photo.png',size:68},resident.cookie)));
+ for(const result of uploads)assert.equal(result.status,200);
+ assert.equal((await f.read()).uploads.filter(upload=>upload.uid===uid&&!upload.completed).length,25);
 });
